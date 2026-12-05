@@ -1,0 +1,250 @@
+{
+  "card": [
+    {
+      "key": "emergency",
+      "label": "緊急",
+      "icon": "🚨",
+      "description": "障害告知・営業時間変更など",
+      "state": {
+        "theme": "berry",
+        "headerTitle": "【緊急】重要なお知らせ",
+        "date": "ご確認をお願いします",
+        "title": "重要なご案内があります",
+        "detail": "詳細をご確認のうえ、必要な対応をお願いいたします。",
+        "badges": [
+          "至急",
+          "重要"
+        ],
+        "buttons": [
+          {
+            "label": "詳細を確認",
+            "url": ""
+          }
+        ]
+      }
+    },
+    {
+      "key": "share",
+      "label": "共有",
+      "icon": "📣",
+      "description": "資料共有・周知・案内など",
+      "state": {
+        "theme": "sky",
+        "headerTitle": "共有のお知らせ",
+        "date": "関係者へ展開してください",
+        "title": "共有用の情報をまとめました",
+        "detail": "必要に応じてメンバーへ展開し、内容をご確認ください。",
+        "badges": [
+          "共有",
+          "案内"
+        ],
+        "buttons": [
+          {
+            "label": "資料を見る",
+            "url": ""
+          }
+        ]
+      }
+    },
+    {
+      "key": "vote",
+      "label": "投票",
+      "icon": "🗳️",
+      "description": "候補から選んでもらう",
+      "status": "「投票」を当てはめました。候補を変えて送れます。",
+      "state": {
+        "theme": "sky",
+        "headerTitle": "アンケート",
+        "date": "ボタンを押して投票してください",
+        "title": "次の旅行先、どこにする？",
+        "showDetail": false,
+        "badges": [],
+        "buttons": [],
+        "kind": "vote",
+        "items": [
+          "🏖️ 沖縄",
+          "🏔️ 長野",
+          "♨️ 箱根"
+        ]
+      }
+    },
+    {
+      "key": "checklist",
+      "label": "持ち物",
+      "icon": "🧳",
+      "description": "持ち物・買い物・作業の一覧",
+      "status": "「持ち物」を当てはめました。項目を変えて送れます。",
+      "state": {
+        "theme": "leaf",
+        "headerTitle": "🧳 旅行の持ち物",
+        "date": "出発前にチェック",
+        "title": "旅行の持ち物",
+        "showDetail": false,
+        "badges": [],
+        "buttons": [],
+        "kind": "checklist",
+        "items": [
+          "財布",
+          "充電器",
+          "常備薬",
+          "着替え"
+        ],
+        "doneLabel": "✅ 準備できた"
+      }
+    },
+    {
+      "key": "ticket",
+      "label": "チケット",
+      "icon": "🎫",
+      "description": "搭乗券・入場券など",
+      "status": "「チケット」を当てはめました。行き先や項目を変えて送れます。",
+      "state": {
+        "theme": "sky",
+        "headerTitle": "Boarding Pass",
+        "date": "7/21（月）",
+        "title": "上海から大阪へ",
+        "showDetail": false,
+        "badges": [],
+        "buttons": [],
+        "kind": "ticket",
+        "route": {
+          "from": "上海",
+          "fromSub": "16:10 発",
+          "to": "大阪",
+          "toSub": "19:30 着"
+        },
+        "pairs": [
+          {
+            "label": "便名",
+            "value": "C1212"
+          },
+          {
+            "label": "ゲート",
+            "value": "43D"
+          },
+          {
+            "label": "座席",
+            "value": "31B"
+          },
+          {
+            "label": "クラス",
+            "value": "Business"
+          },
+          {
+            "label": "搭乗",
+            "value": "15:50"
+          }
+        ]
+      }
+    },
+    {
+      "key": "coupon",
+      "label": "クーポン",
+      "icon": "🎟️",
+      "description": "割引・特典を配る",
+      "status": "「クーポン」を当てはめました。特典やコードを変えて送れます。",
+      "state": {
+        "theme": "berry",
+        "headerTitle": "🎁 クーポン",
+        "date": "ご来店ありがとうございます",
+        "title": "次回のお会計で使えます",
+        "showDetail": false,
+        "badges": [],
+        "buttons": [],
+        "kind": "coupon",
+        "coupon": {
+          "offer": "20% OFF",
+          "code": "OQRN2026",
+          "expiry": "2026年12月31日まで"
+        }
+      }
+    },
+    {
+      "key": "intro",
+      "label": "紹介",
+      "icon": "🪧",
+      "description": "おくるんを友だちに紹介",
+      "status": "「紹介」を当てはめました。このまま送れます。",
+      "state": {
+        "theme": "purple",
+        "headerTitle": "おくるん",
+        "date": "つくって、おくるん💬",
+        "imageUrl": "https://katsuan.github.io/oqrn/shared/ogp.png",
+        "imageActionUrl": "{top}",
+        "title": "このカードも、おくるんで作りました",
+        "detail": "場所・予定・お知らせ・文字や手書きを、写真やボタン付きのカードにしてLINEのトークに送れます。",
+        "badges": [
+          "場所",
+          "お知らせ",
+          "手書き"
+        ],
+        "buttons": [
+          {
+            "label": "おくるんを開く",
+            "url": "{top}"
+          }
+        ]
+      }
+    }
+  ],
+  "place": {
+    "presets": [
+      {
+        "name": "🍽️ ランチ候補",
+        "headerTitle": "ランチ候補",
+        "badges": [
+          "おすすめ",
+          "近い",
+          "コスパ○"
+        ],
+        "comment": "ランチここどう？"
+      },
+      {
+        "name": "📍 集合場所",
+        "headerTitle": "ここに集合！",
+        "badges": [
+          "集合場所"
+        ],
+        "comment": "ここに集合で！"
+      },
+      {
+        "name": "✨ 行きたい",
+        "headerTitle": "行ってみたい場所",
+        "badges": [
+          "行きたい",
+          "雰囲気◎"
+        ],
+        "comment": "今度ここ行ってみたい！"
+      },
+      {
+        "name": "👶 子連れOK",
+        "headerTitle": "子連れでも行ける場所",
+        "badges": [
+          "子連れOK",
+          "駅近"
+        ],
+        "comment": "子どもと一緒でも行けそう！"
+      }
+    ],
+    "badges": [
+      "おすすめ",
+      "近い",
+      "コスパ○",
+      "行きたい",
+      "集合場所",
+      "駅近",
+      "雰囲気◎",
+      "子連れOK"
+    ]
+  },
+  "text": [
+    "OK",
+    "了解！",
+    "ありがとう",
+    "おつかれさま",
+    "確認します",
+    "至急",
+    "🙏",
+    "？"
+  ]
+}

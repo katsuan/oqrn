@@ -1,0 +1,2274 @@
+/*
+ * おくるん（OQRN） — 全ツール共通のデザインシステム。
+ * 色・余白・角丸・部品（パネル・入力欄・チップ・色見本・アコーディオン・シート・送信バー）をここで揃え、
+ * 各ツールの CSS にはそのツールにしかない見た目（カード編集・キャンバスなど）だけを置く。
+ *
+ * 見た目の決まり（くわしくは docs/ux.md の「見た目」と kit.html）
+ *   1. 背景はグラデーションにしない。平らな色（--ls-bg・--ls-surface・--ls-surface-sub）だけ
+ *   2. 余白と間は 8 の倍数（--ls-space-s 8 / m 16 / l 24 / xl 32 / xxl 48）。4（--ls-space-xs）は細かい所だけ
+ *   3. 文の頭はそろえる（左そろえ）。中央は、数字だけの大きな表示・ボタンの中の文字など、中央が自然な所だけ
+ *   4. 画面の印は絵文字でなく線アイコン（<span class="ls-icon" data-icon="send" aria-hidden="true"></span>）
+ *   5. 強弱は濃淡と太さで付ける（--ls-text・--ls-subtext・--ls-faint）。ツールの色・LINE の緑は、いちばん大事な1か所だけ
+ *   6. 説明のくり返しになる見出し・中身が1つだけの見出しは置かない
+ */
+
+:root {
+  color-scheme: light;
+
+  --ls-font: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+
+  --ls-bg: #f5f4f9;
+  --ls-surface: #ffffff;
+  --ls-surface-sub: #f8f7fb;
+  --ls-text: #1f1f1c;
+  --ls-subtext: #6b6a63;
+  --ls-faint: #a3a29b;
+  --ls-line: rgba(31, 31, 28, 0.12);
+  --ls-line-strong: rgba(31, 31, 28, 0.22);
+
+  /* ブランドの紫を「送る」「選択中」の色として全ツールで使う */
+  --ls-accent: #6c47ff;
+  --ls-accent-strong: #5634e0;
+  --ls-accent-soft: #efebff;
+  --ls-accent-ink: #4a2bc4;
+
+  --ls-danger: #c62828;
+  --ls-danger-soft: #fdecec;
+  --ls-success: #2f6f44;
+  --ls-warn: #9a3412;
+  /* LINE の緑（送るボタン・LINE 版で開くボタン。ツールの色に変えない） */
+  --ls-line-green: #06c755;
+  --ls-line-green-strong: #05a948;
+  --ls-line-green-text: #06a148; /* 枠だけのボタン（LINE 版で開く）の文字 */
+
+  /* プレビューの背景（LINE のトーク画面に近い色） */
+  --ls-talk-bg: #8fabd3;
+  --ls-talk-dark: #22262e;
+
+  /* 余白と間（8 の倍数。xs の 4 は細かい所だけ） */
+  --ls-space-xs: 4px;
+  --ls-space-s: 8px;
+  --ls-space-m: 16px;
+  --ls-space-l: 24px;
+  --ls-space-xl: 32px;
+  --ls-space-xxl: 48px;
+
+  /* 角の丸み（大きい枠・ふつう・小さい物。丸いボタンは 999px） */
+  --ls-radius-lg: 16px;
+  --ls-radius-md: 12px;
+  --ls-radius-sm: 8px;
+  --ls-tap: 44px;
+  /* 影は使わない（枠の線と地の濃さで分ける）。ツールが var(--ls-shadow) を使っても何も付かない */
+  --ls-shadow: none;
+  --ls-tabs-bg: #ebe8f3; /* 切りかえタブの帯の色（ツールの色に合わせて変える） */
+}
+
+/* ---- ベース ---- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* iPhone・LINE の中のブラウザで、キーボードが出て画面がずれたとき、ページの外（黒）が見えないよう、ページそのものにも背景の色 */
+html {
+  background-color: var(--ls-bg);
+}
+
+body {
+  margin: 0;
+  font-family: var(--ls-font);
+  color: var(--ls-text);
+  background: var(--ls-bg);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+.ls-page {
+  width: min(100%, 560px);
+  margin: 0 auto;
+  padding: var(--ls-space-xs) var(--ls-space-m) var(--ls-space-l);
+}
+
+.ls-stack {
+  display: grid;
+  gap: var(--ls-space-m);
+}
+
+.ls-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+/* ---- 上部バー ---- */
+
+.ls-topbar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ls-space-s);
+  min-height: var(--ls-space-xxl);
+}
+
+.ls-back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ls-space-xs);
+  min-height: var(--ls-tap);
+  padding-right: var(--ls-space-s);
+  color: var(--ls-subtext);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ls-back::before {
+  content: "";
+  width: 1.15em;
+  height: 1.15em;
+  margin-left: calc(var(--ls-space-xs) * -1);
+  background: currentColor;
+  -webkit-mask: var(--ls-i-back) center / contain no-repeat;
+  mask: var(--ls-i-back) center / contain no-repeat;
+}
+
+.ls-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ls-topbar-end {
+  justify-self: end;
+}
+
+/* ---- タブ（切り替え） ---- */
+
+.ls-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr); /* 字の長いタブでも幅を広げない（どのタブも同じ幅） */
+  grid-auto-flow: column;
+  gap: var(--ls-space-xs);
+  margin-bottom: var(--ls-space-m);
+  padding: var(--ls-space-xs);
+  border: 1px solid var(--ls-line);
+  border-radius: var(--ls-radius-lg);
+  background: var(--ls-tabs-bg);
+}
+
+.ls-tab {
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--ls-radius-md);
+  background: transparent;
+  color: var(--ls-subtext);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ls-tab[aria-selected="true"] {
+  background: var(--ls-surface);
+  color: var(--ls-text);
+  font-weight: 700;
+}
+
+/* ---- パネル ---- */
+
+.ls-panel {
+  display: grid;
+  gap: var(--ls-space-m);
+  padding: var(--ls-space-m);
+  border: 1px solid var(--ls-line);
+  border-radius: var(--ls-radius-lg);
+  background: var(--ls-surface);
+  box-shadow: var(--ls-shadow);
+}
+
+.ls-panel-head {
+  display: grid;
+  gap: var(--ls-space-xs);
+}
+
+.ls-panel-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* 見出しの頭の線アイコン（<h2 class="ls-panel-title"><span class="ls-icon" data-icon="save"></span>保存する</h2>） */
+.ls-panel-title:has(> .ls-icon) {
+  display: flex;
+  align-items: center;
+  gap: var(--ls-space-s);
+}
+
+.ls-panel-note,
+.ls-hint {
+  margin: 0;
+  color: var(--ls-subtext);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.ls-hint.is-warn {
+  color: var(--ls-warn);
+  font-weight: 700;
+}
+
+.ls-hint.is-error {
+  color: var(--ls-danger);
+}
+
+/* プランで出し分ける案内（shared/plan.js が <html data-plan> を付ける） */
+:root:not([data-plan="premium"]) [data-plan-only="premium"],
+:root[data-plan="premium"] [data-plan-only="free"] {
+  display: none;
+}
+
+/* ---- 入力 ---- */
+
+.ls-field {
+  display: grid;
+  gap: var(--ls-space-s);
+  min-width: 0;
+}
+
+.ls-label {
+  color: var(--ls-subtext);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ls-input {
+  width: 100%;
+  min-height: var(--ls-space-xxl);
+  padding: var(--ls-space-s) var(--ls-space-m);
+  border: 1px solid var(--ls-line-strong);
+  border-radius: var(--ls-radius-md);
+  background: var(--ls-surface);
+  /* iOS で入力時に拡大されないよう 16px 以上 */
+  font-size: 16px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+textarea.ls-input {
+  min-height: 96px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.ls-input::placeholder {
+  color: var(--ls-faint);
+}
+
+.ls-input:focus {
+  outline: none;
+  border-color: var(--ls-text);
+  box-shadow: inset 0 0 0 1px var(--ls-text);
+}
+
+.ls-input[readonly] {
+  background: var(--ls-surface-sub);
+  color: var(--ls-subtext);
+}
+
+/* iPhone の Safari では、日付・時刻の欄が中の文字の幅で広がって枠からはみ出す。見た目の appearance を外し、
+   並べるときの列は minmax(0, 1fr)（.ls-grid-2 など）で縮められるようにする */
+input[type="date"].ls-input,
+input[type="time"].ls-input,
+input[type="datetime-local"].ls-input {
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.ls-row {
+  display: flex;
+  gap: var(--ls-space-s);
+  align-items: stretch;
+}
+
+.ls-row > .ls-input,
+.ls-row > .ls-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.ls-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ls-space-s);
+}
+
+/* ---- ボタン ---- */
+
+.ls-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ls-space-s);
+  min-height: var(--ls-tap);
+  padding: 0 var(--ls-space-m);
+  border: 1px solid var(--ls-line-strong);
+  border-radius: 999px;
+  background: var(--ls-surface);
+  color: var(--ls-text);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ls-button:active:not(:disabled) {
+  background: var(--ls-surface-sub);
+}
+
+.ls-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ls-button.is-primary {
+  border-color: var(--ls-accent);
+  background: var(--ls-accent);
+  color: #fff;
+}
+
+.ls-button.is-primary:active:not(:disabled) {
+  background: var(--ls-accent-strong);
+}
+
+.ls-button.is-danger {
+  color: var(--ls-danger);
+}
+
+.ls-button.is-block {
+  width: 100%;
+}
+
+/* 送るボタン（Q の決まり F1：おくるんのマーク＋「カードでおくるん」。is-oqrn でマークが付く）。LINE とわかるのは色にまかせ、言葉に LINE を入れない。
+   ls-send（送る帯の大きいボタン）にも付けられる。is-line も同じ */
+.ls-button.line,
+.ls-button.is-line,
+.ls-send.line,
+.ls-send.is-line {
+  border-color: var(--ls-line-green);
+  background: var(--ls-line-green);
+  color: #fff;
+}
+
+.ls-button.line:active:not(:disabled),
+.ls-button.is-line:active:not(:disabled),
+.ls-send.line:active:not(:disabled),
+.ls-send.is-line:active:not(:disabled) {
+  background: var(--ls-line-green-strong);
+}
+
+/* カードを送るボタンの印：おくるんのマーク（吹き出しの Q）を文字の色で。💬 の代わりに置く。
+   <button class="ls-button line is-oqrn">カードでおくるん</button>。「LINE 版で開く」など、カードを送らないボタンには付けない */
+.is-oqrn::before {
+  content: "";
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  margin-right: 0.15em;
+  background: currentColor;
+  -webkit-mask: url("mark.svg") center / contain no-repeat;
+  mask: url("mark.svg") center / contain no-repeat;
+}
+
+.ls-send.is-oqrn::before {
+  margin-right: 0;
+}
+
+.ls-icon-button {
+  flex: 0 0 var(--ls-tap);
+  width: var(--ls-tap);
+  min-height: var(--ls-tap);
+  border: 1px solid var(--ls-line);
+  border-radius: var(--ls-radius-md);
+  background: var(--ls-surface-sub);
+  color: var(--ls-subtext);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+/* 線アイコンだけのボタン：アイコンをまん中に */
+.ls-icon-button:has(> .ls-icon:only-child) {
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+}
+
+.ls-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ls-space-s);
+}
+
+/* ---- チップ（選択肢） ---- */
+
+.ls-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ls-space-s);
+}
+
+.ls-chips:empty {
+  display: none;
+}
+
+.ls-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ls-space-s);
+  min-height: 40px;
+  padding: 0 var(--ls-space-m);
+  border: 1px solid var(--ls-line);
+  border-radius: 999px;
+  background: var(--ls-surface);
+  color: var(--ls-subtext);
+  font-size: 13px; /* 左右 16px の余白で、320px の幅でも7文字のチップが2つ並ぶ大きさ */
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.ls-chip[aria-pressed="true"],
+.ls-chip[aria-checked="true"],
+.ls-chip.is-active,
+.ls-chip:has(input:checked) {
+  /* 選んでいるチップは、色の面でなく濃いふちと字（ux.md の L5。2026-11-05 に決めた） */
+  border-color: var(--ls-text);
+  background: var(--ls-surface);
+  color: var(--ls-text);
+}
+
+.ls-chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ラジオ・チェックボックスを包んだチップ */
+.ls-chip input[type="radio"],
+.ls-chip input[type="checkbox"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ls-chip.is-small {
+  min-height: 32px;
+  padding: 0 var(--ls-space-s);
+  font-size: 12px;
+}
+
+/* ---- 色見本 ---- */
+
+.ls-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ls-space-s);
+}
+
+.ls-swatch {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: var(--swatch, #fff);
+  box-shadow: 0 0 0 1px var(--ls-line-strong);
+  color: var(--ls-subtext);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ls-swatch[aria-pressed="true"],
+.ls-swatch.is-selected,
+.ls-swatch:has(input[type="radio"]:checked) {
+  box-shadow: 0 0 0 3px var(--ls-accent);
+}
+
+.ls-swatch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.ls-swatch.is-none,
+.ls-checker {
+  background-color: #fff;
+  background-image:
+    linear-gradient(45deg, #e9e7e1 25%, transparent 25%),
+    linear-gradient(-45deg, #e9e7e1 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #e9e7e1 75%),
+    linear-gradient(-45deg, transparent 75%, #e9e7e1 75%);
+  background-size: 12px 12px;
+  background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+}
+
+/* 自分の色：まだ選んでいないときは、うすい地にパレットの線アイコン（虹のグラデーションはやめた） */
+.ls-swatch.is-custom {
+  background: var(--ls-surface-sub);
+}
+
+.ls-swatch.is-custom:not(.is-selected)::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  background: var(--ls-subtext);
+  -webkit-mask: var(--ls-i-palette) center / contain no-repeat;
+  mask: var(--ls-i-palette) center / contain no-repeat;
+}
+
+.ls-swatch.is-custom.is-selected {
+  background: var(--swatch);
+}
+
+/* ---- アコーディオン ---- */
+
+.ls-fold {
+  border: 1px solid var(--ls-line);
+  border-radius: var(--ls-radius-md);
+  background: var(--ls-surface);
+}
+
+.ls-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--ls-space-s);
+  min-height: var(--ls-space-xxl);
+  padding: 0 var(--ls-space-m);
+  font-size: 15px;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+
+.ls-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ls-fold > summary::after {
+  content: "";
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+  background: var(--ls-subtext);
+  -webkit-mask: var(--ls-i-down) center / contain no-repeat;
+  mask: var(--ls-i-down) center / contain no-repeat;
+  transition: transform 0.15s ease;
+}
+
+.ls-fold[open] > summary::after {
+  transform: rotate(180deg);
+}
+
+/* 見出し先頭の印（線アイコン。<span class="ls-fold-icon ls-icon" data-icon="settings">）。幅をそろえて文字の頭を合わせる。
+   前の絵文字（<span class="ls-fold-icon">⚙️</span>）もそのまま並ぶ */
+.ls-fold-icon {
+  flex: 0 0 20px;
+  font-size: 18px;
+  line-height: 1;
+  text-align: center;
+}
+
+.ls-fold-icon.ls-icon {
+  flex: none;
+  font-size: inherit;
+}
+
+.ls-fold-meta {
+  color: var(--ls-subtext);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ls-fold-body {
+  display: grid;
+  gap: var(--ls-space-m);
+  padding: 0 var(--ls-space-m) var(--ls-space-m);
+}
+
+.ls-folds {
+  display: grid;
+  gap: var(--ls-space-s);
+}
+
+/* ---- 一覧から選ぶボタン（検索結果・ひな形など） ---- */
+
+.ls-list {
+  display: grid;
+  gap: var(--ls-space-s);
+}
+
+.ls-list:empty {
+  display: none;
+}
+
+.ls-list-item {
+  display: grid;
+  gap: var(--ls-space-xs);
+  min-height: var(--ls-space-xxl);
+  padding: var(--ls-space-s) var(--ls-space-m);
+  border: 1px solid var(--ls-line);
+  border-radius: var(--ls-radius-md);
+  background: var(--ls-surface);
+  color: var(--ls-text);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ls-list-item small {
+  color: var(--ls-subtext);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.ls-list-item:active {
+  background: var(--ls-surface-sub);
+}
+
+/* ---- 送信プレビュー（全ツールで同じトーク風の枠） ---- */
+
+.ls-preview {
+  position: relative;
+  display: grid;
+  gap: var(--ls-space-s);
+  padding: var(--ls-space-m);
+  border-radius: var(--ls-radius-lg);
+  background: var(--ls-talk-bg);
+}
+
+/* プレビューモード切替（編集／完成イメージ。線アイコンの pencil・eye。shared/ui.js が付ける）。選んでいるモードだけ名前を出す */
+.ls-preview-mode {
+  position: absolute;
+  top: var(--ls-space-m);
+  right: var(--ls-space-m);
+  display: flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.18);
+  z-index: 2;
+}
+
+.ls-preview-mode button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ls-space-xs);
+  min-height: 24px;
+  padding: 0 var(--ls-space-s);
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ls-preview-mode button[aria-pressed="true"] {
+  background: #fff;
+  color: #1f1f1c;
+}
+
+.ls-preview-mode button[aria-pressed="false"] .ls-preview-mode-name {
+  display: none;
+}
+
+/* 切り替えがあるときは「送信プレビュー」を左に寄せ、右の切り替えと重ならないようにする（狭い画面でも） */
+.ls-preview:has(> .ls-preview-mode) > .ls-preview-label {
+  justify-self: start;
+}
+
+/* 完成イメージのときだけ、送れない理由をカードの上に出す（shared/ui.js の setPreviewError） */
+.ls-preview-error {
+  display: none;
+}
+
+.ls-preview.is-viewing .ls-preview-error:not([hidden]) {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ls-space-s);
+  margin: 0;
+  padding: var(--ls-space-s) var(--ls-space-m);
+  border-radius: var(--ls-radius-md);
+  background: var(--ls-surface);
+  color: var(--ls-danger);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* 完成イメージ：編集のための表示を隠す。各ツールの枠や入力欄は各ツールの style.css で隠す */
+.ls-preview.is-viewing .ls-optional-add,
+.ls-preview.is-viewing .ls-remove,
+.ls-preview.is-viewing .ls-preview-note {
+  display: none;
+}
+
+.ls-preview.is-viewing [data-jump] {
+  cursor: default;
+}
+
+.ls-preview-label {
+  justify-self: start;
+  min-height: 24px;
+  padding: 2px var(--ls-space-s);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.18);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.ls-preview-note {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* プレビューで、タップすると該当の設定へ移る部分 */
+.ls-preview [data-jump] {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ls-preview [data-jump]:active {
+  opacity: 0.7;
+}
+
+.ls-preview [data-jump]:focus-visible {
+  outline: 2px solid var(--ls-text);
+  outline-offset: 2px;
+}
+
+/* プレビュー上の任意の項目：＋で足し、×で消す（ほかの × と同じ大きさ） */
+.ls-optional {
+  position: relative;
+}
+
+/* 消すための丸い ×。どのツールでも同じ見た目（shared/ui.js の LineShareUI.removeButton で作る）。
+   is-on-edit は、親の行を編集しているあいだ（入力中か、外れてから少しのあいだ＝is-editing）だけ出す */
+.ls-remove {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--ls-line-strong);
+  border-radius: 999px;
+  background: var(--ls-surface);
+  color: var(--ls-subtext);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.ls-remove.is-on-edit {
+  display: none;
+}
+
+:focus-within > .ls-remove.is-on-edit,
+.is-editing > .ls-remove.is-on-edit {
+  display: grid;
+}
+
+.ls-optional-add {
+  justify-self: start;
+  padding: var(--ls-space-xs) var(--ls-space-s);
+  border: 1px dashed color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.8;
+  cursor: pointer;
+}
+
+.ls-optional-add[hidden],
+.ls-optional[hidden] {
+  display: none;
+}
+
+/* LINE のカードの大きさ（nano〜giga）のスライダー。お知らせカード・文字・手書きで使う */
+/* 下に7つの目盛り、mega（標準）だけ紫 */
+.size-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ls-space-m);
+}
+
+.size-track {
+  --thumb: 20px;
+  position: relative;
+  flex: 1;
+  padding-bottom: var(--ls-space-xl);
+}
+
+.size-range {
+  display: block;
+  width: 100%;
+  margin: 0;
+  accent-color: var(--ls-accent);
+}
+
+.size-label {
+  min-width: 3.5em;
+  color: var(--ls-accent-ink);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: right;
+}
+
+/* つまみの中心は両端から半分内側なので、そこから等間隔に置く */
+.size-tick {
+  position: absolute;
+  top: 22px;
+  left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--i) / 6);
+  width: 2px;
+  height: 6px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--ls-line-strong);
+}
+
+.size-tick.is-standard {
+  width: 4px;
+  height: 8px;
+  margin-left: -2px;
+  background: var(--ls-accent);
+}
+
+.size-tick > span {
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--ls-faint);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.size-tick:first-child > span {
+  left: 0;
+  transform: none;
+}
+
+.size-tick:last-child > span {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.size-tick.is-standard > span {
+  color: var(--ls-accent-ink);
+}
+
+/* ---- 下から出るシート ---- */
+
+.ls-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: var(--ls-space-m) var(--ls-space-s) calc(var(--ls-space-s) + env(safe-area-inset-bottom, 0px));
+  background: rgba(20, 20, 18, 0.45);
+}
+
+.ls-sheet-card {
+  display: grid;
+  gap: var(--ls-space-m);
+  width: min(100%, 440px);
+  max-height: 100%;
+  overflow: auto;
+  padding: var(--ls-space-l);
+  border-radius: var(--ls-radius-lg);
+  background: var(--ls-surface);
+}
+
+/* 画像で保存の窓（ui.js の imageSheet）。画像は長押しで保存できるように */
+.ls-image-sheet img {
+  display: block;
+  width: 100%;
+  max-height: 60vh;
+  border-radius: var(--ls-radius-md);
+  object-fit: contain;
+  background: #fff;
+  -webkit-touch-callout: default;
+}
+
+.ls-sheet-title {
+  display: flex;
+  align-items: center;
+  gap: var(--ls-space-s);
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.ls-sheet-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--ls-space-s);
+}
+
+.ls-sheet-cancel {
+  min-height: var(--ls-tap);
+  border: 0;
+  background: transparent;
+  color: var(--ls-subtext);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---- 下部固定の送信バー ---- */
+
+.ls-sendbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  padding: var(--ls-space-s) var(--ls-space-m) calc(var(--ls-space-s) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--ls-line);
+  background: var(--ls-surface);
+  transition: transform 0.18s ease;
+}
+
+/* 入力中はキーボードと重ならないよう隠す */
+body.is-typing .ls-sendbar {
+  transform: translateY(110%);
+}
+
+.ls-sendbar-inner {
+  display: grid;
+  gap: var(--ls-space-s);
+  width: min(100%, 560px);
+  margin: 0 auto;
+}
+
+.ls-sendbar-row {
+  display: flex;
+  gap: var(--ls-space-s);
+}
+
+.ls-sendbar-row > * {
+  flex: 1;
+}
+
+.ls-sendbar-row > .ls-send-secondary {
+  flex: 0 0 34%;
+}
+
+/* 2つ並ぶと幅が足りないので、左右の余白を小さくする（320px でも「カードでおくるん」が1行に入るように） */
+.ls-sendbar-row > .ls-send {
+  padding: 0 var(--ls-space-s);
+}
+
+.ls-status {
+  margin: 0;
+  color: var(--ls-subtext);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.ls-status:empty {
+  display: none;
+}
+
+.ls-status.is-error {
+  color: var(--ls-danger);
+}
+
+.ls-status.is-success {
+  color: var(--ls-success);
+}
+
+.ls-send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  gap: var(--ls-space-s);
+  min-height: var(--ls-space-xxl);
+  padding: 0 var(--ls-space-m);
+  border: 0;
+  border-radius: 999px;
+  background: var(--ls-accent);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.ls-send:active:not(:disabled) {
+  background: var(--ls-accent-strong);
+}
+
+.ls-send:disabled {
+  background: #c7ccd1;
+  cursor: not-allowed;
+}
+
+.ls-send.is-incomplete:not(:disabled) {
+  opacity: 0.6;
+}
+
+.ls-send-secondary {
+  border: 1px solid var(--ls-line-strong);
+  background: var(--ls-surface);
+  color: var(--ls-text);
+}
+
+.ls-send-secondary:active:not(:disabled) {
+  background: var(--ls-surface-sub);
+}
+
+/* 下部バーの分だけ本文の下に余白を取る */
+.ls-has-sendbar {
+  padding-bottom: calc(118px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ---- フォーカス表示（キーボード操作時） ---- */
+
+.ls-tab:focus-visible,
+.ls-button:focus-visible,
+.ls-icon-button:focus-visible,
+.ls-chip:focus-visible,
+.ls-chip:has(input:focus-visible),
+.ls-swatch:focus-visible,
+.ls-swatch:has(input:focus-visible),
+.ls-list-item:focus-visible,
+.ls-send:focus-visible,
+.ls-back:focus-visible {
+  outline: 2px solid var(--ls-text);
+  outline-offset: 2px;
+}
+
+.ls-remove:focus-visible,
+.ls-optional-add:focus-visible,
+.ls-fold > summary:focus-visible {
+  outline: 2px solid var(--ls-text);
+  outline-offset: 2px;
+}
+
+/* プレビューの上（色の上）にあるので、文字と同じ色の枠 */
+.ls-preview-mode button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+/* ---- 押せる範囲（見た目は小さいまま、指で押せる範囲だけ 44px 以上に広げる。docs/ux.md C3） ---- */
+
+/* 「編集／完成イメージ」の切りかえ（高さ 24px・アイコンだけのとき幅 28px）。上下に 11px、
+   横は2つのボタンがかぶらないように外がわ（はじめのボタンは左、おわりのボタンは右）にだけ 16px 広げる */
+.ls-preview-mode button {
+  position: relative;
+}
+
+.ls-preview-mode button::after {
+  content: "";
+  position: absolute;
+  inset: -11px 0;
+}
+
+.ls-preview-mode button:first-child::after {
+  left: -16px;
+}
+
+.ls-preview-mode button:last-child::after {
+  right: -16px;
+}
+
+/* 消す ×（28px）。自分の行の入力欄の上にはかぶせない：横は行の外（右）にだけ 16px、
+   上下は 8px ずつ（上は行のあいだのすきま、下は入力欄の右上のすみの 18px 幅だけ）。.ls-remove は position: absolute */
+.ls-remove::before {
+  content: "";
+  position: absolute;
+  inset: -8px -16px -8px 0;
+}
+
+/* トーストの「元に戻す」（高さ 32px）。トーストの中（上下の余白 8px）で上下に 6px 広げる */
+.ls-toast button {
+  position: relative;
+}
+
+.ls-toast button::before {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
+
+@media (min-width: 600px) {
+  .ls-page {
+    padding-top: var(--ls-space-m);
+  }
+
+  .ls-sheet {
+    align-items: center;
+  }
+}
+
+/* アコーディオン見出しの右側に状態（未入力など）を出す */
+.ls-fold > summary .ls-fold-meta {
+  margin-left: auto;
+}
+
+.ls-fold > summary:has(.ls-fold-meta)::after {
+  margin-left: var(--ls-space-xs);
+}
+
+/* 送るカードの末尾に付く「Created by」（shared/credit.js）をプレビューにも表示する */
+.ls-credit {
+  margin: 0;
+  padding: 0 0 var(--ls-space-s);
+  color: #9aa0a6;
+  font-size: 10px;
+  text-align: center;
+}
+
+/* 一覧の行：選ぶボタンの右に削除ボタン（保存したテンプレートなど） */
+.ls-list-row {
+  display: flex;
+  gap: var(--ls-space-s);
+}
+
+.ls-list-row > .ls-list-item {
+  flex: 1;
+  min-width: 0;
+}
+
+.ls-list-row > .ls-icon-button {
+  align-self: stretch;
+  height: auto;
+}
+
+html[data-credit="off"] .ls-credit {
+  display: none;
+}
+
+/* クレジットを消せる人だけに出る「Created by を付ける」スイッチ（shared/credit.js） */
+.ls-credit-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ls-space-s);
+  min-height: 32px;
+  color: var(--ls-subtext);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ls-credit-toggle input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--ls-accent);
+}
+
+/* ---- 送ったあとのシート ---- */
+
+.after-sent-actions {
+  display: grid;
+  gap: var(--ls-space-s);
+}
+
+/* 「○○に戻る」（ほかのツールから来たときだけ出す） */
+.after-sent-actions a.ls-button {
+  text-align: center;
+  text-decoration: none;
+}
+
+.after-sent-actions [hidden] {
+  display: none;
+}
+
+.after-sent-note {
+  margin: calc(var(--ls-space-s) * -1) 0 0;
+}
+
+.after-sent-note:empty {
+  display: none;
+}
+
+/* ---- はじめて使う人への案内 ---- */
+
+.ls-tip {
+  display: grid;
+  gap: var(--ls-space-s);
+  padding: var(--ls-space-m);
+  border: 1px solid var(--ls-line);
+  border-radius: var(--ls-radius-md);
+  background: var(--ls-surface-sub);
+  color: var(--ls-text);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.ls-tip-title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.ls-tip ol {
+  margin: 0;
+  padding-left: 1.3em;
+}
+
+.ls-tip-ok {
+  justify-self: start;
+  min-height: 36px;
+  padding: 0 var(--ls-space-m);
+  border: 1px solid var(--ls-line-strong);
+  border-radius: 999px;
+  background: var(--ls-surface);
+  color: var(--ls-text);
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---- 数秒だけ出る通知 ---- */
+
+.ls-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(168px + env(safe-area-inset-bottom, 0px));
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: var(--ls-space-m);
+  width: max-content;
+  max-width: calc(100% - var(--ls-space-xl));
+  min-height: var(--ls-space-xxl);
+  padding: var(--ls-space-s) var(--ls-space-s) var(--ls-space-s) var(--ls-space-m);
+  border-radius: var(--ls-radius-md);
+  background: #24232a;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  transform: translateX(-50%);
+}
+
+.ls-toast button {
+  flex: none;
+  min-height: 32px;
+  padding: 0 var(--ls-space-s);
+  border: 0;
+  border-radius: var(--ls-radius-sm);
+  background: #fff;
+  color: #1f1f1c;
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---- プレビューへ戻るボタン（プレビューが画面から消えたときだけ） ---- */
+
+.ls-to-preview {
+  position: fixed;
+  right: var(--ls-space-m);
+  bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ls-space-s);
+  min-height: 44px;
+  padding: 0 var(--ls-space-m);
+  border: 1px solid var(--ls-line-strong);
+  border-radius: 999px;
+  background: var(--ls-surface);
+  color: var(--ls-text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ls-to-preview[hidden],
+body.is-typing .ls-to-preview {
+  display: none;
+}
+
+/* LINE の外で開いたときの案内（shared/liff.js の outsideHelp。送るボタンの上に出す） */
+.ls-outside {
+  display: grid;
+  gap: var(--ls-space-s);
+}
+
+.ls-outside[hidden] {
+  display: none;
+}
+
+.ls-outside-text {
+  margin: 0;
+  color: var(--ls-subtext);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ls-outside-actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--ls-space-s);
+}
+
+.ls-outside-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ls-space-xs);
+  min-height: 40px;
+  padding: var(--ls-space-xs);
+  border: 1px solid var(--ls-line-strong);
+  border-radius: 999px;
+  background: var(--ls-surface);
+  color: var(--ls-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ls-outside-button[hidden] {
+  display: none;
+}
+
+.ls-outside-button.is-app {
+  border-color: transparent;
+  background: var(--ls-line-green);
+  color: #fff;
+}
+
+/* ブラウザ版で開いたときに、はじめに出すシート（shared/liff.js の outsideChoice）。文は左そろえ、ボタンは横いっぱい */
+.ls-outside-choice {
+  z-index: 1000;
+  align-items: center;
+}
+
+.ls-outside-choice .ls-sheet-card {
+  gap: var(--ls-space-s);
+  width: min(100%, 360px);
+}
+
+.ls-outside-choice .ls-hint {
+  margin-bottom: var(--ls-space-s);
+}
+
+.ls-outside-choice .ls-outside-button {
+  width: 100%;
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.ls-outside-choice .ls-sheet-cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ls-space-s);
+}
+
+/* ==== Q のツールの共通部品（Q キット） ====
+ * ほかの Q のツールも https://katsuan.github.io/oqrn/shared/ui.css を読み、
+ * :root の --ls-accent など（README の「Q キット」）を自分の色に変えるだけで、同じ見た目の部品を使える。
+ * クラス名と変数名は、読んでいるツールがあるので変えない（足すのはよい）。
+ */
+
+/* 送る帯（.ls-sendbar）がないページでは、トーストを画面の下のほうに出す（帯の上に浮かせない） */
+body:not(.ls-has-sendbar) .ls-toast {
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+}
+
+/* 見出しの行：アイコン＋名前（左）とロゴ（右）、下にひとこと */
+.ls-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ls-space-s);
+  min-height: var(--ls-tap);
+}
+
+.ls-brand-name {
+  display: flex;
+  align-items: center;
+  gap: var(--ls-space-s);
+  min-width: 0;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ls-brand-icon {
+  display: block;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+}
+
+.ls-brand-logo {
+  display: block;
+  flex: 0 0 auto;
+  width: auto;
+  height: 24px;
+}
+
+/* ひとこと：ツールの色はつけず、うすい字で（ツールの色は送るボタンだけ） */
+.ls-brand-copy {
+  margin: calc(var(--ls-space-xs) * -1) 0 0;
+  color: var(--ls-subtext);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* まだ何もないとき：一言と、次にすること（ボタン）。文の頭にそろえて左に */
+.ls-empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--ls-space-s);
+  padding: var(--ls-space-m);
+  color: var(--ls-subtext);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.ls-empty-icon {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.ls-empty-icon.ls-icon {
+  font-size: 24px;
+}
+
+/* 読みこみ中：中身と同じ大きさの箱をうすく光らせる（中身が出ても位置がずれない） */
+.ls-skeleton {
+  display: block;
+  min-height: 48px;
+  border-radius: var(--ls-radius-md);
+  background: var(--ls-surface-sub);
+  animation: ls-skeleton 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes ls-skeleton {
+  to {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ls-skeleton {
+    animation: none;
+  }
+}
+
+/* ---- 日本語の改行 ----
+ * 説明の文（p・li・.ls-hint など）は、ふつうに行のはしまで使って折り返す。
+ *   text-wrap: pretty は使わない：iPhone の Safari は段落ぜんぶの行の長さをそろえようとして、
+ *   日本語ではどの行も早めに折れ、枠の右に大きな余白ができる（そらくるの案内などで起きた）。
+ * word-break: auto-phrase は文節の途中で折らない（Chrome。Safari では効かない）。見出し・ラベル・ボタンだけ（説明の文に使うと右に余白ができる）。
+ * ボタンや見出しのような短い文字には balance（行の長さをそろえる）。
+ */
+
+h1, h2, h3, .ls-sheet-title, .ls-panel-title, .ls-button, .ls-chip, .ls-tab, .ls-send, .ls-outside-button, summary {
+  text-wrap: balance;
+}
+
+/* 文節で折るのは見出し・ラベル・ボタンだけ。説明の文（.ls-hint・li・.ls-empty など）に使うと、
+   文節の切れ目まで行を早く折るので、枠の右に大きな余白ができる（そらくるの案内などで起きた）。説明の文には何も付けない（ふつうに折り返す）。
+   tools/qtest/check-code.mjs の V2 で確かめる */
+h1:lang(ja), h2:lang(ja), h3:lang(ja), .ls-label:lang(ja), .ls-sheet-title:lang(ja), .ls-panel-title:lang(ja), .ls-brand-copy:lang(ja),
+.ls-button:lang(ja), .ls-chip:lang(ja), .ls-tab:lang(ja), .ls-send:lang(ja), .ls-outside-button:lang(ja), summary:lang(ja) {
+  word-break: auto-phrase;
+}
+
+/* 1かたまりで折り返したくない短い語（「なくてもOK」「（15文字まで）」など）は <span class="ls-nowrap"> で包む */
+.ls-nowrap {
+  white-space: nowrap;
+}
+
+/* ---- 確認の窓（LineShareUI.ask）。ブラウザ標準の confirm / alert の代わり ---- */
+
+.ls-ask .ls-sheet-card {
+  gap: var(--ls-space-s);
+}
+
+.ls-ask-text {
+  margin: 0;
+  color: var(--ls-subtext);
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+.ls-ask .ls-sheet-actions {
+  margin-top: var(--ls-space-s);
+}
+
+.ls-ask .ls-sheet-actions:has(> :only-child) {
+  grid-template-columns: 1fr;
+}
+
+.ls-button.is-danger-fill {
+  border-color: var(--ls-danger);
+  background: var(--ls-danger);
+  color: #fff;
+}
+
+/* ---- 選ぶボタンつきの入力枠（ls-pickfield）と、その下の選択肢（ls-picker） ----
+ * 入力枠の中の左にボタン、右に文字（[⚽ GOAL!]・[● チーム名]・[✅ 習慣の名前]）。ボタンを押したとき・文字を入れているあいだは、
+ * 下に選択肢が出る（上のしっぽが押したボタンを指す。--tail-x は ui.js の LineShareUI.pickField が決める）。
+ * 選択肢は横いっぱいに --cols 列（はじめは 9。多いときは段が増える）。さくせん盤・ろくがのチームの色と同じ形・同じ寸法
+ *   <div class="ls-pickfield"><button class="ls-pickfield-btn">⚽</button><input …></div>
+ *   <div class="ls-picker" style="--cols: 9" hidden><button class="ls-picker-item" aria-pressed="true">⚽</button>…</div>
+ */
+.ls-pickfield {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: stretch;
+  gap: var(--ls-space-xs);
+  min-height: var(--ls-space-xxl);
+  padding: 0 var(--ls-space-m) 0 2px;
+  border: 2px solid var(--ls-line-strong);
+  border-radius: var(--ls-radius-md);
+  background: var(--ls-surface);
+}
+
+.ls-pickfield.is-open,
+.ls-pickfield:focus-within {
+  border-color: var(--ls-accent);
+}
+
+.ls-pickfield input {
+  min-width: 0;
+  width: 100%;
+  padding: var(--ls-space-s) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ls-text);
+  font: inherit;
+  /* iOS で入力時に拡大されないよう 16px 以上 */
+  font-size: 16px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.ls-pickfield input:focus {
+  outline: none;
+}
+
+.ls-pickfield input::placeholder {
+  color: var(--ls-faint);
+}
+
+.ls-pickfield-btn {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ls-text);
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* 開いているボタンは、まわりに緑（ツールの色）のふち */
+.ls-pickfield-btn > * {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+}
+
+.ls-pickfield-btn[aria-expanded="true"] > * {
+  box-shadow: 0 0 0 2px var(--ls-surface), 0 0 0 4px var(--ls-accent);
+}
+
+/* 何も選んでいない（なし）のとき：小さな字 */
+.ls-pickfield-btn .is-empty {
+  color: var(--ls-subtext);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ls-picker {
+  --cols: 9;
+  --tail-x: 22px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: var(--ls-space-xs);
+  margin-top: var(--ls-space-s);
+  padding: var(--ls-space-xs);
+  border-radius: var(--ls-radius-md);
+  background: var(--ls-accent-soft);
+}
+
+.ls-picker[hidden] {
+  display: none;
+}
+
+/* しっぽ：押したボタンを指す */
+.ls-picker::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: calc(var(--tail-x) - 9px);
+  border: 9px solid transparent;
+  border-top: 0;
+  border-bottom: 8px solid var(--ls-accent-soft);
+}
+
+.ls-picker-item {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ls-radius-sm);
+  background: none;
+  color: var(--ls-text);
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.ls-picker-item[aria-pressed="true"],
+.ls-picker-item[aria-checked="true"] {
+  background: var(--ls-surface);
+  box-shadow: inset 0 0 0 2px var(--ls-accent);
+}
+
+/* なし（字のボタン） */
+.ls-picker-item.is-text {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ls-subtext);
+}
+
+/* カスタム（好きな絵文字・文字）：2列ぶんの入力欄 */
+.ls-picker-custom {
+  grid-column: span 2;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 var(--ls-space-s);
+  border: 1px dashed var(--ls-line-strong);
+  border-radius: var(--ls-radius-sm);
+  background: var(--ls-surface);
+  color: var(--ls-text);
+  font: inherit;
+  font-size: 16px;
+  text-align: center;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.ls-picker-custom:focus {
+  outline: none;
+  border-style: solid;
+  border-color: var(--ls-accent);
+}
+
+.ls-picker-custom.is-selected {
+  border-style: solid;
+  border-color: var(--ls-accent);
+  box-shadow: inset 0 0 0 1px var(--ls-accent);
+}
+
+/* ---- 目じるしと進みぐあい（shared/milestones.js の QMilestones） ----
+   目じるしの表（tableHtml）は .ls-ms、次の目じるしまでの棒（goalHtml）は .ls-goal の入れ物に入れる */
+.ls-ms {
+  display: grid;
+  gap: var(--ls-space-s);
+}
+
+.ls-ms p {
+  margin: 0;
+}
+
+.ls-ms-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ls-subtext);
+}
+
+.ls-ms-total b {
+  font-size: 1.4rem;
+}
+
+.ls-ms-compare {
+  margin-left: var(--ls-space-s);
+  font-weight: 700;
+}
+
+/* 次の目じるしまでの棒（表と .ls-goal で同じ形） */
+.ls-ms-bar,
+.ls-goal-bar {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--ls-surface-sub);
+  box-shadow: inset 0 0 0 1px var(--ls-line);
+  overflow: hidden;
+}
+
+.ls-ms-bar span,
+.ls-goal-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ls-accent);
+}
+
+.ls-ms-marks {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.ls-ms-marks li {
+  border-bottom: 1px solid var(--ls-line);
+}
+
+/* 目じるし1行（押すと「いま ◯ 頭分」「いま ◯％」が開く）。押せる高さは 44px 近く */
+.ls-ms-marks summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--ls-space-s);
+  padding: var(--ls-space-s) 0;
+  min-height: var(--ls-tap);
+  cursor: pointer;
+  list-style: none;
+}
+
+.ls-ms-marks summary::-webkit-details-marker {
+  display: none;
+}
+
+.ls-ms-marks summary:focus-visible {
+  outline: 2px solid var(--ls-text);
+  outline-offset: 2px;
+  border-radius: var(--ls-radius-sm);
+}
+
+.ls-ms-now {
+  margin: 0 0 var(--ls-space-s);
+  padding: var(--ls-space-s) var(--ls-space-m);
+  border-radius: var(--ls-radius-sm);
+  background: var(--ls-surface-sub);
+  color: var(--ls-text);
+  font-weight: 600;
+}
+
+/* 「ほかに ◯ 個を越えました」：開くと、前に越えた目じるしの一覧（下向きの線アイコンが回る） */
+.ls-ms-older > summary .ls-ms-mark::after {
+  content: "";
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-left: var(--ls-space-xs);
+  vertical-align: -3px;
+  background: var(--ls-subtext);
+  -webkit-mask: var(--ls-i-down) center / contain no-repeat;
+  mask: var(--ls-i-down) center / contain no-repeat;
+  transition: transform 0.15s;
+}
+
+.ls-ms-older[open] > summary .ls-ms-mark::after {
+  transform: rotate(180deg);
+}
+
+.ls-ms-older > .ls-ms-marks {
+  margin: 0 0 var(--ls-space-xs) var(--ls-space-m);
+}
+
+.ls-ms-older > .ls-ms-marks li:last-child {
+  border-bottom: 0;
+}
+
+.ls-ms-mark {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ls-ms-value {
+  color: var(--ls-subtext);
+  font-size: 0.85rem;
+}
+
+.ls-ms-marks .is-passed {
+  color: var(--ls-subtext);
+}
+
+.ls-ms-marks .is-next {
+  font-weight: 700;
+}
+
+.ls-ms-rest {
+  flex-basis: 100%;
+  font-weight: 400;
+  color: var(--ls-text);
+}
+
+/* まだ届いていない、よく知られた大きな物（big。「いつか地球まで」） */
+.ls-ms-marks .is-ahead {
+  color: var(--ls-subtext);
+}
+
+.ls-ms-marks .is-locked {
+  color: var(--ls-subtext);
+  font-size: 0.8rem;
+  padding: var(--ls-space-xs) 0;
+}
+
+/* 次の目じるしまでの棒（送る帯の上など）。上に添える1行（今日の分など）は .ls-goal-lead */
+.ls-goal {
+  display: grid;
+  gap: var(--ls-space-xs);
+  margin-bottom: var(--ls-space-s);
+  font-size: 0.8rem;
+}
+
+.ls-goal p {
+  margin: 0;
+}
+
+.ls-goal-lead {
+  font-weight: 600;
+}
+
+.ls-goal-next {
+  display: flex;
+  align-items: center;
+  gap: var(--ls-space-s);
+  color: var(--ls-subtext);
+}
+
+.ls-goal-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ls-goal-bar {
+  flex: 1 1 60px;
+  min-width: 40px;
+}
+
+.ls-goal-rest {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* ---- 暗い表示（ダークモード） ----
+ * スマホを暗い表示にしているとき、<html data-ls-dark="auto"> を付けたツールだけ暗くなる
+ * （ツールごとの CSS に明るい色を直接書いているところを直してから付ける）。
+ * ツールが :root や setAccent で決めた背景・文字・薄い色は !important で上書きする（背景にはツールの色を少し混ぜる）。
+ * ツールの CSS では、暗いときだけ変えたいところを同じ @media の中に :root[data-ls-dark="auto"] … で書く。
+ */
+@media (prefers-color-scheme: dark) {
+  :root[data-ls-dark="auto"] {
+    color-scheme: dark;
+
+    --ls-bg: color-mix(in srgb, var(--ls-accent) 7%, #121116) !important;
+    --ls-surface: color-mix(in srgb, var(--ls-accent) 5%, #1c1b21) !important;
+    --ls-surface-sub: color-mix(in srgb, var(--ls-accent) 8%, #24232a) !important;
+    --ls-text: #ecebf1 !important;
+    --ls-subtext: #a9a7b2 !important;
+    --ls-faint: #75737d !important;
+    --ls-line: rgba(255, 255, 255, 0.12) !important;
+    --ls-line-strong: rgba(255, 255, 255, 0.22) !important;
+    --ls-accent-soft: color-mix(in srgb, var(--ls-accent) 22%, #1c1b21) !important;
+    --ls-accent-ink: color-mix(in srgb, var(--ls-accent) 55%, #ffffff) !important;
+    --ls-danger: #ff6b6b !important;
+    --ls-danger-soft: #3a1d1f !important;
+    --ls-success: #6fcf8f !important;
+    --ls-warn: #ffb27a !important;
+    --ls-shadow: none !important;
+    --ls-tabs-bg: #0e0d12 !important;
+  }
+
+  :root[data-ls-dark="auto"] .ls-send:disabled {
+    background: #3a3942;
+    color: #8d8b96;
+  }
+
+  :root[data-ls-dark="auto"] .ls-toast {
+    background: #ecebf1;
+    color: #141318;
+  }
+
+  :root[data-ls-dark="auto"] .ls-toast button {
+    background: #141318;
+    color: #fff;
+  }
+
+  :root[data-ls-dark="auto"] .ls-sheet {
+    background: rgba(0, 0, 0, 0.6);
+  }
+
+  :root[data-ls-dark="auto"] .ls-swatch {
+    border-color: var(--ls-surface);
+  }
+}
+
+/* ---- 線アイコン（shared/icons/ の Lucide。見た目の決まり 4）----
+ *   <span class="ls-icon" data-icon="send" aria-hidden="true"></span> と書くと、文字の色・文字の大きさで線のアイコンが出る。
+ *   浮かないように（docs/ux.md の L7）：
+ *     色 … currentColor だけ。となりの字と同じ色（ツールの色のボタンの中なら白、うすい字の中ならうすく）。アイコンにだけ色を付けない
+ *     大きさ … 1em（字と同じ）。上下は字の並びに合わせる（-0.125em）。大きくしたいときは font-size を変える（width・height は変えない）
+ *     線 … Lucide の 2（24 の中で）。1em だと 600〜700 の字の太さに近く、小さい字の中では線も細くなる
+ *   開閉の矢印・「次へ」の矢印だけは印なので、うすい字の色（--ls-subtext・--ls-faint）でよい。
+ *   ボタンの中では文字の前に置く（間は gap で 8px）。JS からは LineShareUI.icon("send")（shared/ui.js）。CSS の ::before などからは mask: var(--ls-i-send)。
+ *   どんな名前があるかは kit.html の「線アイコン」。足すときは tools/icons.py の説明を見る
+ */
+.ls-icon {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  background: currentColor;
+  -webkit-mask: var(--ls-i) center / contain no-repeat;
+  mask: var(--ls-i) center / contain no-repeat;
+}
+
+/* 文の頭に置く線アイコン：字との間 4（<span class="ls-icon is-text" data-icon="edit">）。ボタン・チップの中の gap にも足す */
+.ls-icon.is-text {
+  margin-right: var(--ls-space-xs);
+}
+
+/* 頭に線アイコンを置いた部品：アイコンと字の間を 8（flex でない部品だけ。ボタン・チップ・見出しはもともと gap がある） */
+.ls-tab:has(> .ls-icon),
+.ls-optional-add:has(> .ls-icon) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ls-space-s);
+}
+
+.ls-tip-title:has(> .ls-icon) {
+  display: flex;
+  align-items: center;
+  gap: var(--ls-space-s);
+}
+
+/* 説明の文の頭のアイコン：1行めの字にそろえる */
+.ls-hint:has(> .ls-icon:first-child),
+.ls-preview-note:has(> .ls-icon:first-child) {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ls-space-s);
+}
+
+.ls-hint > .ls-icon:first-child,
+.ls-preview-note > .ls-icon:first-child {
+  margin-top: 0.3em;
+}
+
+/* ---- 線アイコン：ここから（tools/icons.py が作る。手で書きかえない） ---- */
+:root {
+  --ls-i-add: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M5 12h14%22/%3E%3Cpath d=%22M12 5v14%22/%3E%3C/svg%3E");
+  --ls-i-app: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect width=%2214%22 height=%2220%22 x=%225%22 y=%222%22 rx=%222%22 ry=%222%22/%3E%3Cpath d=%22M12 18h.01%22/%3E%3C/svg%3E");
+  --ls-i-archive: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect width=%2220%22 height=%225%22 x=%222%22 y=%223%22 rx=%221%22/%3E%3Cpath d=%22M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8%22/%3E%3Cpath d=%22M10 12h4%22/%3E%3C/svg%3E");
+  --ls-i-baby: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M9 12h.01%22/%3E%3Cpath d=%22M15 12h.01%22/%3E%3Cpath d=%22M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5%22/%3E%3Cpath d=%22M19 6.3a9 9 0 0 1 1.8 3.9 2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1%22/%3E%3C/svg%3E");
+  --ls-i-back: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m15 18-6-6 6-6%22/%3E%3C/svg%3E");
+  --ls-i-backup: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 2v8%22/%3E%3Cpath d=%22m16 6-4 4-4-4%22/%3E%3Crect width=%2220%22 height=%228%22 x=%222%22 y=%2214%22 rx=%222%22/%3E%3Cpath d=%22M6 18h.01%22/%3E%3Cpath d=%22M10 18h.01%22/%3E%3C/svg%3E");
+  --ls-i-bag: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z%22/%3E%3Cpath d=%22M8 10h8%22/%3E%3Cpath d=%22M8 18h8%22/%3E%3Cpath d=%22M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6%22/%3E%3Cpath d=%22M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2%22/%3E%3C/svg%3E");
+  --ls-i-ball: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%2210%22/%3E%3Cpath d=%22m12 7.5 4.3 3.1-1.6 5h-5.4l-1.6-5z%22/%3E%3Cpath d=%22M12 7.5V2%22/%3E%3Cpath d=%22m16.3 10.6 5.2-1.7%22/%3E%3Cpath d=%22m14.7 15.6 3.2 4.5%22/%3E%3Cpath d=%22m9.3 15.6-3.2 4.5%22/%3E%3Cpath d=%22m7.7 10.6-5.2-1.7%22/%3E%3C/svg%3E");
+  --ls-i-bed-double: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8%22/%3E%3Cpath d=%22M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4%22/%3E%3Cpath d=%22M12 4v6%22/%3E%3Cpath d=%22M2 18h20%22/%3E%3C/svg%3E");
+  --ls-i-bell: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9%22/%3E%3Cpath d=%22M10.3 21a1.94 1.94 0 0 0 3.4 0%22/%3E%3C/svg%3E");
+  --ls-i-bookmark-check: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z%22/%3E%3Cpath d=%22m9 10 2 2 4-4%22/%3E%3C/svg%3E");
+  --ls-i-bookmark: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z%22/%3E%3C/svg%3E");
+  --ls-i-bot: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 8V4H8%22/%3E%3Crect width=%2216%22 height=%2212%22 x=%224%22 y=%228%22 rx=%222%22/%3E%3Cpath d=%22M2 14h2%22/%3E%3Cpath d=%22M20 14h2%22/%3E%3Cpath d=%22M15 13v2%22/%3E%3Cpath d=%22M9 13v2%22/%3E%3C/svg%3E");
+  --ls-i-brush: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m9.06 11.9 8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08%22/%3E%3Cpath d=%22M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z%22/%3E%3C/svg%3E");
+  --ls-i-cake: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8%22/%3E%3Cpath d=%22M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1%22/%3E%3Cpath d=%22M2 21h20%22/%3E%3Cpath d=%22M7 8v3%22/%3E%3Cpath d=%22M12 8v3%22/%3E%3Cpath d=%22M17 8v3%22/%3E%3Cpath d=%22M7 4h.01%22/%3E%3Cpath d=%22M12 4h.01%22/%3E%3Cpath d=%22M17 4h.01%22/%3E%3C/svg%3E");
+  --ls-i-calendar: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M8 2v4%22/%3E%3Cpath d=%22M16 2v4%22/%3E%3Crect width=%2218%22 height=%2218%22 x=%223%22 y=%224%22 rx=%222%22/%3E%3Cpath d=%22M3 10h18%22/%3E%3C/svg%3E");
+  --ls-i-camera: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z%22/%3E%3Ccircle cx=%2212%22 cy=%2213%22 r=%223%22/%3E%3C/svg%3E");
+  --ls-i-car: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2%22/%3E%3Ccircle cx=%227%22 cy=%2217%22 r=%222%22/%3E%3Cpath d=%22M9 17h6%22/%3E%3Ccircle cx=%2217%22 cy=%2217%22 r=%222%22/%3E%3C/svg%3E");
+  --ls-i-celebrate: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M5.8 11.3 2 22l10.7-3.79%22/%3E%3Cpath d=%22M4 3h.01%22/%3E%3Cpath d=%22M22 8h.01%22/%3E%3Cpath d=%22M15 2h.01%22/%3E%3Cpath d=%22M22 20h.01%22/%3E%3Cpath d=%22m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 10%22/%3E%3Cpath d=%22m22 13-.82-.33c-.86-.34-1.82.2-1.98 1.11c-.11.7-.72 1.22-1.43 1.22H17%22/%3E%3Cpath d=%22m11 2 .33.82c.34.86-.2 1.82-1.11 1.98C9.52 4.9 9 5.52 9 6.23V7%22/%3E%3Cpath d=%22M11 13c1.93 1.93 2.83 4.17 2 5-.83.83-3.07-.07-5-2-1.93-1.93-2.83-4.17-2-5 .83-.83 3.07.07 5 2Z%22/%3E%3C/svg%3E");
+  --ls-i-chart: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 3v16a2 2 0 0 0 2 2h16%22/%3E%3Cpath d=%22M18 17V9%22/%3E%3Cpath d=%22M13 17V5%22/%3E%3Cpath d=%22M8 17v-3%22/%3E%3C/svg%3E");
+  --ls-i-check: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 6 9 17l-5-5%22/%3E%3C/svg%3E");
+  --ls-i-clipboard: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect width=%228%22 height=%224%22 x=%228%22 y=%222%22 rx=%221%22 ry=%221%22/%3E%3Cpath d=%22M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2%22/%3E%3C/svg%3E");
+  --ls-i-clock: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%2210%22/%3E%3Cpolyline points=%2212 6 12 12 16 14%22/%3E%3C/svg%3E");
+  --ls-i-close: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M18 6 6 18%22/%3E%3Cpath d=%22m6 6 12 12%22/%3E%3C/svg%3E");
+  --ls-i-cloud-sun: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 2v2%22/%3E%3Cpath d=%22m4.93 4.93 1.41 1.41%22/%3E%3Cpath d=%22M20 12h2%22/%3E%3Cpath d=%22m19.07 4.93-1.41 1.41%22/%3E%3Cpath d=%22M15.947 12.65a4 4 0 0 0-5.925-4.128%22/%3E%3Cpath d=%22M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z%22/%3E%3C/svg%3E");
+  --ls-i-coffee: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M10 2v2%22/%3E%3Cpath d=%22M14 2v2%22/%3E%3Cpath d=%22M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1%22/%3E%3Cpath d=%22M6 2v2%22/%3E%3C/svg%3E");
+  --ls-i-copy: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect width=%2214%22 height=%2214%22 x=%228%22 y=%228%22 rx=%222%22 ry=%222%22/%3E%3Cpath d=%22M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2%22/%3E%3C/svg%3E");
+  --ls-i-coupon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M2 9a3 3 0 1 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 1 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z%22/%3E%3Cpath d=%22M9 9h.01%22/%3E%3Cpath d=%22m15 9-6 6%22/%3E%3Cpath d=%22M15 15h.01%22/%3E%3C/svg%3E");
+  --ls-i-delete: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 6h18%22/%3E%3Cpath d=%22M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6%22/%3E%3Cpath d=%22M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2%22/%3E%3Cline x1=%2210%22 x2=%2210%22 y1=%2211%22 y2=%2217%22/%3E%3Cline x1=%2214%22 x2=%2214%22 y1=%2211%22 y2=%2217%22/%3E%3C/svg%3E");
+  --ls-i-done: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%2210%22/%3E%3Cpath d=%22m9 12 2 2 4-4%22/%3E%3C/svg%3E");
+  --ls-i-down: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m6 9 6 6 6-6%22/%3E%3C/svg%3E");
+  --ls-i-dumbbell: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M14.4 14.4 9.6 9.6%22/%3E%3Cpath d=%22M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z%22/%3E%3Cpath d=%22m21.5 21.5-1.4-1.4%22/%3E%3Cpath d=%22M3.9 3.9 2.5 2.5%22/%3E%3Cpath d=%22M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z%22/%3E%3C/svg%3E");
+  --ls-i-edit: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z%22/%3E%3Cpath d=%22m15 5 4 4%22/%3E%3C/svg%3E");
+  --ls-i-eraser: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21%22/%3E%3Cpath d=%22M22 21H7%22/%3E%3Cpath d=%22m5 11 9 9%22/%3E%3C/svg%3E");
+  --ls-i-external: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M15 3h6v6%22/%3E%3Cpath d=%22M10 14 21 3%22/%3E%3Cpath d=%22M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6%22/%3E%3C/svg%3E");
+  --ls-i-eye-off: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49%22/%3E%3Cpath d=%22M14.084 14.158a3 3 0 0 1-4.242-4.242%22/%3E%3Cpath d=%22M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143%22/%3E%3Cpath d=%22m2 2 20 20%22/%3E%3C/svg%3E");
+  --ls-i-ferris-wheel: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%222%22/%3E%3Cpath d=%22M12 2v4%22/%3E%3Cpath d=%22m6.8 15-3.5 2%22/%3E%3Cpath d=%22m20.7 7-3.5 2%22/%3E%3Cpath d=%22M6.8 9 3.3 7%22/%3E%3Cpath d=%22m20.7 17-3.5-2%22/%3E%3Cpath d=%22m9 22 3-8 3 8%22/%3E%3Cpath d=%22M8 22h8%22/%3E%3Cpath d=%22M18 18.7a9 9 0 1 0-12 0%22/%3E%3C/svg%3E");
+  --ls-i-film: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect width=%2218%22 height=%2218%22 x=%223%22 y=%223%22 rx=%222%22/%3E%3Cpath d=%22M7 3v18%22/%3E%3Cpath d=%22M3 7.5h4%22/%3E%3Cpath d=%22M3 12h18%22/%3E%3Cpath d=%22M3 16.5h4%22/%3E%3Cpath d=%22M17 3v18%22/%3E%3Cpath d=%22M17 7.5h4%22/%3E%3Cpath d=%22M17 16.5h4%22/%3E%3C/svg%3E");
+  --ls-i-flame: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z%22/%3E%3C/svg%3E");
+  --ls-i-gauge: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m12 14 4-4%22/%3E%3Cpath d=%22M3.34 19a10 10 0 1 1 17.32 0%22/%3E%3C/svg%3E");
+  --ls-i-gift: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223%22 y=%228%22 width=%2218%22 height=%224%22 rx=%221%22/%3E%3Cpath d=%22M12 8v13%22/%3E%3Cpath d=%22M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7%22/%3E%3Cpath d=%22M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5%22/%3E%3C/svg%3E");
+  --ls-i-git-fork: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2218%22 r=%223%22/%3E%3Ccircle cx=%226%22 cy=%226%22 r=%223%22/%3E%3Ccircle cx=%2218%22 cy=%226%22 r=%223%22/%3E%3Cpath d=%22M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9%22/%3E%3Cpath d=%22M12 12v3%22/%3E%3C/svg%3E");
+  --ls-i-hash: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cline x1=%224%22 x2=%2220%22 y1=%229%22 y2=%229%22/%3E%3Cline x1=%224%22 x2=%2220%22 y1=%2215%22 y2=%2215%22/%3E%3Cline x1=%2210%22 x2=%228%22 y1=%223%22 y2=%2221%22/%3E%3Cline x1=%2216%22 x2=%2214%22 y1=%223%22 y2=%2221%22/%3E%3C/svg%3E");
+  --ls-i-heart-pulse: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z%22/%3E%3Cpath d=%22M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27%22/%3E%3C/svg%3E");
+  --ls-i-heart: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z%22/%3E%3C/svg%3E");
+  --ls-i-highlighter: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m9 11-6 6v3h9l3-3%22/%3E%3Cpath d=%22m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4%22/%3E%3C/svg%3E");
+  --ls-i-history: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8%22/%3E%3Cpath d=%22M3 3v5h5%22/%3E%3Cpath d=%22M12 7v5l4 2%22/%3E%3C/svg%3E");
+  --ls-i-home: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8%22/%3E%3Cpath d=%22M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z%22/%3E%3C/svg%3E");
+  --ls-i-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect width=%2218%22 height=%2218%22 x=%223%22 y=%223%22 rx=%222%22 ry=%222%22/%3E%3Ccircle cx=%229%22 cy=%229%22 r=%222%22/%3E%3Cpath d=%22m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21%22/%3E%3C/svg%3E");
+  --ls-i-inbox: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpolyline points=%2222 12 16 12 14 15 10 15 8 12 2 12%22/%3E%3Cpath d=%22M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z%22/%3E%3C/svg%3E");
+  --ls-i-info: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%2210%22/%3E%3Cpath d=%22M12 16v-4%22/%3E%3Cpath d=%22M12 8h.01%22/%3E%3C/svg%3E");
+  --ls-i-ladder: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 2v20%22/%3E%3Cpath d=%22M18 2v20%22/%3E%3Cpath d=%22M6 6h12%22/%3E%3Cpath d=%22M6 10h12%22/%3E%3Cpath d=%22M6 14h12%22/%3E%3Cpath d=%22M6 18h12%22/%3E%3C/svg%3E");
+  --ls-i-link: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71%22/%3E%3Cpath d=%22M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71%22/%3E%3C/svg%3E");
+  --ls-i-list: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m3 17 2 2 4-4%22/%3E%3Cpath d=%22m3 7 2 2 4-4%22/%3E%3Cpath d=%22M13 6h8%22/%3E%3Cpath d=%22M13 12h8%22/%3E%3Cpath d=%22M13 18h8%22/%3E%3C/svg%3E");
+  --ls-i-lock: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect width=%2218%22 height=%2211%22 x=%223%22 y=%2211%22 rx=%222%22 ry=%222%22/%3E%3Cpath d=%22M7 11V7a5 5 0 0 1 10 0v4%22/%3E%3C/svg%3E");
+  --ls-i-login: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z%22/%3E%3Ccircle cx=%2216.5%22 cy=%227.5%22 r=%22.5%22 fill=%22currentColor%22/%3E%3C/svg%3E");
+  --ls-i-menu: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cline x1=%224%22 x2=%2220%22 y1=%2212%22 y2=%2212%22/%3E%3Cline x1=%224%22 x2=%2220%22 y1=%226%22 y2=%226%22/%3E%3Cline x1=%224%22 x2=%2220%22 y1=%2218%22 y2=%2218%22/%3E%3C/svg%3E");
+  --ls-i-message-circle: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7.9 20A9 9 0 1 0 4 16.1L2 22Z%22/%3E%3C/svg%3E");
+  --ls-i-mic-off: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cline x1=%222%22 x2=%2222%22 y1=%222%22 y2=%2222%22/%3E%3Cpath d=%22M18.89 13.23A7.12 7.12 0 0 0 19 12v-2%22/%3E%3Cpath d=%22M5 10v2a7 7 0 0 0 12 5%22/%3E%3Cpath d=%22M15 9.34V5a3 3 0 0 0-5.68-1.33%22/%3E%3Cpath d=%22M9 9v3a3 3 0 0 0 5.12 2.12%22/%3E%3Cline x1=%2212%22 x2=%2212%22 y1=%2219%22 y2=%2222%22/%3E%3C/svg%3E");
+  --ls-i-mic: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z%22/%3E%3Cpath d=%22M19 10v2a7 7 0 0 1-14 0v-2%22/%3E%3Cline x1=%2212%22 x2=%2212%22 y1=%2219%22 y2=%2222%22/%3E%3C/svg%3E");
+  --ls-i-moon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z%22/%3E%3C/svg%3E");
+  --ls-i-next: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m9 18 6-6-6-6%22/%3E%3C/svg%3E");
+  --ls-i-notebook: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M2 6h4%22/%3E%3Cpath d=%22M2 10h4%22/%3E%3Cpath d=%22M2 14h4%22/%3E%3Cpath d=%22M2 18h4%22/%3E%3Crect width=%2216%22 height=%2220%22 x=%224%22 y=%222%22 rx=%222%22/%3E%3Cpath d=%22M16 2v20%22/%3E%3C/svg%3E");
+  --ls-i-notice: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m3 11 18-5v12L3 14v-3z%22/%3E%3Cpath d=%22M11.6 16.8a3 3 0 1 1-5.8-1.6%22/%3E%3C/svg%3E");
+  --ls-i-offline: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 20h.01%22/%3E%3Cpath d=%22M8.5 16.429a5 5 0 0 1 7 0%22/%3E%3Cpath d=%22M5 12.859a10 10 0 0 1 5.17-2.69%22/%3E%3Cpath d=%22M19 12.859a10 10 0 0 0-2.007-1.523%22/%3E%3Cpath d=%22M2 8.82a15 15 0 0 1 4.177-2.643%22/%3E%3Cpath d=%22M22 8.82a15 15 0 0 0-11.288-3.764%22/%3E%3Cpath d=%22m2 2 20 20%22/%3E%3C/svg%3E");
+  --ls-i-paint-bucket: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z%22/%3E%3Cpath d=%22m5 2 5 5%22/%3E%3Cpath d=%22M2 13h15%22/%3E%3Cpath d=%22M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z%22/%3E%3C/svg%3E");
+  --ls-i-palette: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2213.5%22 cy=%226.5%22 r=%22.5%22 fill=%22currentColor%22/%3E%3Ccircle cx=%2217.5%22 cy=%2210.5%22 r=%22.5%22 fill=%22currentColor%22/%3E%3Ccircle cx=%228.5%22 cy=%227.5%22 r=%22.5%22 fill=%22currentColor%22/%3E%3Ccircle cx=%226.5%22 cy=%2212.5%22 r=%22.5%22 fill=%22currentColor%22/%3E%3Cpath d=%22M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z%22/%3E%3C/svg%3E");
+  --ls-i-place: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0%22/%3E%3Ccircle cx=%2212%22 cy=%2210%22 r=%223%22/%3E%3C/svg%3E");
+  --ls-i-plane: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z%22/%3E%3C/svg%3E");
+  --ls-i-play: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpolygon points=%226 3 20 12 6 21 6 3%22/%3E%3C/svg%3E");
+  --ls-i-rectangle-horizontal: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect width=%2220%22 height=%2212%22 x=%222%22 y=%226%22 rx=%222%22/%3E%3C/svg%3E");
+  --ls-i-refresh: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8%22/%3E%3Cpath d=%22M21 3v5h-5%22/%3E%3Cpath d=%22M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16%22/%3E%3Cpath d=%22M8 16H3v5%22/%3E%3C/svg%3E");
+  --ls-i-roulette: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2213%22 r=%228%22/%3E%3Cpath d=%22M12 5v16%22/%3E%3Cpath d=%22M5.1 9l13.8 8%22/%3E%3Cpath d=%22M5.1 17l13.8-8%22/%3E%3Cpath d=%22M10 2h4l-2 2.5z%22/%3E%3C/svg%3E");
+  --ls-i-save: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4%22/%3E%3Cpolyline points=%227 10 12 15 17 10%22/%3E%3Cline x1=%2212%22 x2=%2212%22 y1=%2215%22 y2=%223%22/%3E%3C/svg%3E");
+  --ls-i-scissors: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%226%22 cy=%226%22 r=%223%22/%3E%3Cpath d=%22M8.12 8.12 12 12%22/%3E%3Cpath d=%22M20 4 8.12 15.88%22/%3E%3Ccircle cx=%226%22 cy=%2218%22 r=%223%22/%3E%3Cpath d=%22M14.8 14.8 20 20%22/%3E%3C/svg%3E");
+  --ls-i-search: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2211%22 cy=%2211%22 r=%228%22/%3E%3Cpath d=%22m21 21-4.3-4.3%22/%3E%3C/svg%3E");
+  --ls-i-send: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z%22/%3E%3Cpath d=%22m21.854 2.147-10.94 10.939%22/%3E%3C/svg%3E");
+  --ls-i-settings: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%223%22/%3E%3C/svg%3E");
+  --ls-i-shapes: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z%22/%3E%3Crect x=%223%22 y=%2214%22 width=%227%22 height=%227%22 rx=%221%22/%3E%3Ccircle cx=%2217.5%22 cy=%2217.5%22 r=%223.5%22/%3E%3C/svg%3E");
+  --ls-i-share: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2218%22 cy=%225%22 r=%223%22/%3E%3Ccircle cx=%226%22 cy=%2212%22 r=%223%22/%3E%3Ccircle cx=%2218%22 cy=%2219%22 r=%223%22/%3E%3Cline x1=%228.59%22 x2=%2215.42%22 y1=%2213.51%22 y2=%2217.49%22/%3E%3Cline x1=%2215.41%22 x2=%228.59%22 y1=%226.51%22 y2=%2210.49%22/%3E%3C/svg%3E");
+  --ls-i-shield-check: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z%22/%3E%3Cpath d=%22m9 12 2 2 4-4%22/%3E%3C/svg%3E");
+  --ls-i-shopping-bag: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z%22/%3E%3Cpath d=%22M3 6h18%22/%3E%3Cpath d=%22M16 10a4 4 0 0 1-8 0%22/%3E%3C/svg%3E");
+  --ls-i-sparkles: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z%22/%3E%3Cpath d=%22M20 3v4%22/%3E%3Cpath d=%22M22 5h-4%22/%3E%3Cpath d=%22M4 17v2%22/%3E%3Cpath d=%22M5 18H3%22/%3E%3C/svg%3E");
+  --ls-i-sprout: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7 20h10%22/%3E%3Cpath d=%22M10 20c5.5-2.5.8-6.4 3-10%22/%3E%3Cpath d=%22M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z%22/%3E%3Cpath d=%22M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z%22/%3E%3C/svg%3E");
+  --ls-i-stack: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z%22/%3E%3Cpath d=%22m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65%22/%3E%3Cpath d=%22m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65%22/%3E%3C/svg%3E");
+  --ls-i-star: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z%22/%3E%3C/svg%3E");
+  --ls-i-sunrise: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 2v8%22/%3E%3Cpath d=%22m4.93 10.93 1.41 1.41%22/%3E%3Cpath d=%22M2 18h2%22/%3E%3Cpath d=%22M20 18h2%22/%3E%3Cpath d=%22m19.07 10.93-1.41 1.41%22/%3E%3Cpath d=%22M22 22H2%22/%3E%3Cpath d=%22M16 18a4 4 0 0 0-8 0%22/%3E%3Cpath d=%22m8 6 4-4 4 4%22/%3E%3C/svg%3E");
+  --ls-i-sunset: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 10V2%22/%3E%3Cpath d=%22m4.93 10.93 1.41 1.41%22/%3E%3Cpath d=%22M2 18h2%22/%3E%3Cpath d=%22M20 18h2%22/%3E%3Cpath d=%22m19.07 10.93-1.41 1.41%22/%3E%3Cpath d=%22M22 22H2%22/%3E%3Cpath d=%22M16 18a4 4 0 0 0-8 0%22/%3E%3Cpath d=%22m16 6-4 4-4-4%22/%3E%3C/svg%3E");
+  --ls-i-tag: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z%22/%3E%3Ccircle cx=%227.5%22 cy=%227.5%22 r=%22.5%22 fill=%22currentColor%22/%3E%3C/svg%3E");
+  --ls-i-target: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%2210%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%226%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%222%22/%3E%3C/svg%3E");
+  --ls-i-team: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2%22/%3E%3Ccircle cx=%229%22 cy=%227%22 r=%224%22/%3E%3Cpath d=%22M22 21v-2a4 4 0 0 0-3-3.87%22/%3E%3Cpath d=%22M16 3.13a4 4 0 0 1 0 7.75%22/%3E%3C/svg%3E");
+  --ls-i-thermometer: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z%22/%3E%3C/svg%3E");
+  --ls-i-ticket: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z%22/%3E%3Cpath d=%22M13 5v2%22/%3E%3Cpath d=%22M13 17v2%22/%3E%3Cpath d=%22M13 11v2%22/%3E%3C/svg%3E");
+  --ls-i-tip: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5%22/%3E%3Cpath d=%22M9 18h6%22/%3E%3Cpath d=%22M10 22h4%22/%3E%3C/svg%3E");
+  --ls-i-train-front: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M8 3.1V7a4 4 0 0 0 8 0V3.1%22/%3E%3Cpath d=%22m9 15-1-1%22/%3E%3Cpath d=%22m15 15 1-1%22/%3E%3Cpath d=%22M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z%22/%3E%3Cpath d=%22m8 19-2 3%22/%3E%3Cpath d=%22m16 19 2 3%22/%3E%3C/svg%3E");
+  --ls-i-trophy: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 9H4.5a2.5 2.5 0 0 1 0-5H6%22/%3E%3Cpath d=%22M18 9h1.5a2.5 2.5 0 0 0 0-5H18%22/%3E%3Cpath d=%22M4 22h16%22/%3E%3Cpath d=%22M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22%22/%3E%3Cpath d=%22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22%22/%3E%3Cpath d=%22M18 2H6v7a6 6 0 0 0 12 0V2Z%22/%3E%3C/svg%3E");
+  --ls-i-type: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpolyline points=%224 7 4 4 20 4 20 7%22/%3E%3Cline x1=%229%22 x2=%2215%22 y1=%2220%22 y2=%2220%22/%3E%3Cline x1=%2212%22 x2=%2212%22 y1=%224%22 y2=%2220%22/%3E%3C/svg%3E");
+  --ls-i-umbrella: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M22 12a10.06 10.06 1 0 0-20 0Z%22/%3E%3Cpath d=%22M12 12v8a2 2 0 0 0 4 0%22/%3E%3Cpath d=%22M12 2v1%22/%3E%3C/svg%3E");
+  --ls-i-undo: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M9 14 4 9l5-5%22/%3E%3Cpath d=%22M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11%22/%3E%3C/svg%3E");
+  --ls-i-upload: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4%22/%3E%3Cpolyline points=%2217 8 12 3 7 8%22/%3E%3Cline x1=%2212%22 x2=%2212%22 y1=%223%22 y2=%2215%22/%3E%3C/svg%3E");
+  --ls-i-user: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2%22/%3E%3Ccircle cx=%2212%22 cy=%227%22 r=%224%22/%3E%3C/svg%3E");
+  --ls-i-utensils: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2%22/%3E%3Cpath d=%22M7 2v20%22/%3E%3Cpath d=%22M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7%22/%3E%3C/svg%3E");
+  --ls-i-video: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5%22/%3E%3Crect x=%222%22 y=%226%22 width=%2214%22 height=%2212%22 rx=%222%22/%3E%3C/svg%3E");
+  --ls-i-view: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%223%22/%3E%3C/svg%3E");
+  --ls-i-volume-2: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z%22/%3E%3Cpath d=%22M16 9a5 5 0 0 1 0 6%22/%3E%3Cpath d=%22M19.364 18.364a9 9 0 0 0 0-12.728%22/%3E%3C/svg%3E");
+  --ls-i-vote: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m9 12 2 2 4-4%22/%3E%3Cpath d=%22M5 7c0-1.1.9-2 2-2h10a2 2 0 0 1 2 2v12H5V7Z%22/%3E%3Cpath d=%22M22 19H2%22/%3E%3C/svg%3E");
+  --ls-i-wait: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M5 22h14%22/%3E%3Cpath d=%22M5 2h14%22/%3E%3Cpath d=%22M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22%22/%3E%3Cpath d=%22M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2%22/%3E%3C/svg%3E");
+  --ls-i-warn: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3%22/%3E%3Cpath d=%22M12 9v4%22/%3E%3Cpath d=%22M12 17h.01%22/%3E%3C/svg%3E");
+  --ls-i-waves: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1%22/%3E%3Cpath d=%22M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1%22/%3E%3Cpath d=%22M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1%22/%3E%3C/svg%3E");
+  --ls-i-whistle: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%229%22 cy=%2215%22 r=%226%22/%3E%3Cpath d=%22M9 9h12v4h-6.3%22/%3E%3Ccircle cx=%229%22 cy=%2215%22 r=%221.5%22/%3E%3Cpath d=%22M5 10.5 3 8%22/%3E%3C/svg%3E");
+  --ls-i-wind: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12.8 19.6A2 2 0 1 0 14 16H2%22/%3E%3Cpath d=%22M17.5 8a2.5 2.5 0 1 1 2 4H2%22/%3E%3Cpath d=%22M9.8 4.4A2 2 0 1 1 11 8H2%22/%3E%3C/svg%3E");
+  --ls-i-zap: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z%22/%3E%3C/svg%3E");
+}
+
+.ls-icon[data-icon="add"] { --ls-i: var(--ls-i-add); }
+.ls-icon[data-icon="app"] { --ls-i: var(--ls-i-app); }
+.ls-icon[data-icon="archive"] { --ls-i: var(--ls-i-archive); }
+.ls-icon[data-icon="baby"] { --ls-i: var(--ls-i-baby); }
+.ls-icon[data-icon="back"] { --ls-i: var(--ls-i-back); }
+.ls-icon[data-icon="backup"] { --ls-i: var(--ls-i-backup); }
+.ls-icon[data-icon="bag"] { --ls-i: var(--ls-i-bag); }
+.ls-icon[data-icon="ball"] { --ls-i: var(--ls-i-ball); }
+.ls-icon[data-icon="bed-double"] { --ls-i: var(--ls-i-bed-double); }
+.ls-icon[data-icon="bell"] { --ls-i: var(--ls-i-bell); }
+.ls-icon[data-icon="bookmark-check"] { --ls-i: var(--ls-i-bookmark-check); }
+.ls-icon[data-icon="bookmark"] { --ls-i: var(--ls-i-bookmark); }
+.ls-icon[data-icon="bot"] { --ls-i: var(--ls-i-bot); }
+.ls-icon[data-icon="brush"] { --ls-i: var(--ls-i-brush); }
+.ls-icon[data-icon="cake"] { --ls-i: var(--ls-i-cake); }
+.ls-icon[data-icon="calendar"] { --ls-i: var(--ls-i-calendar); }
+.ls-icon[data-icon="camera"] { --ls-i: var(--ls-i-camera); }
+.ls-icon[data-icon="car"] { --ls-i: var(--ls-i-car); }
+.ls-icon[data-icon="celebrate"] { --ls-i: var(--ls-i-celebrate); }
+.ls-icon[data-icon="chart"] { --ls-i: var(--ls-i-chart); }
+.ls-icon[data-icon="check"] { --ls-i: var(--ls-i-check); }
+.ls-icon[data-icon="clipboard"] { --ls-i: var(--ls-i-clipboard); }
+.ls-icon[data-icon="clock"] { --ls-i: var(--ls-i-clock); }
+.ls-icon[data-icon="close"] { --ls-i: var(--ls-i-close); }
+.ls-icon[data-icon="cloud-sun"] { --ls-i: var(--ls-i-cloud-sun); }
+.ls-icon[data-icon="coffee"] { --ls-i: var(--ls-i-coffee); }
+.ls-icon[data-icon="copy"] { --ls-i: var(--ls-i-copy); }
+.ls-icon[data-icon="coupon"] { --ls-i: var(--ls-i-coupon); }
+.ls-icon[data-icon="delete"] { --ls-i: var(--ls-i-delete); }
+.ls-icon[data-icon="done"] { --ls-i: var(--ls-i-done); }
+.ls-icon[data-icon="down"] { --ls-i: var(--ls-i-down); }
+.ls-icon[data-icon="dumbbell"] { --ls-i: var(--ls-i-dumbbell); }
+.ls-icon[data-icon="edit"] { --ls-i: var(--ls-i-edit); }
+.ls-icon[data-icon="eraser"] { --ls-i: var(--ls-i-eraser); }
+.ls-icon[data-icon="external"] { --ls-i: var(--ls-i-external); }
+.ls-icon[data-icon="eye-off"] { --ls-i: var(--ls-i-eye-off); }
+.ls-icon[data-icon="ferris-wheel"] { --ls-i: var(--ls-i-ferris-wheel); }
+.ls-icon[data-icon="film"] { --ls-i: var(--ls-i-film); }
+.ls-icon[data-icon="flame"] { --ls-i: var(--ls-i-flame); }
+.ls-icon[data-icon="gauge"] { --ls-i: var(--ls-i-gauge); }
+.ls-icon[data-icon="gift"] { --ls-i: var(--ls-i-gift); }
+.ls-icon[data-icon="git-fork"] { --ls-i: var(--ls-i-git-fork); }
+.ls-icon[data-icon="hash"] { --ls-i: var(--ls-i-hash); }
+.ls-icon[data-icon="heart-pulse"] { --ls-i: var(--ls-i-heart-pulse); }
+.ls-icon[data-icon="heart"] { --ls-i: var(--ls-i-heart); }
+.ls-icon[data-icon="highlighter"] { --ls-i: var(--ls-i-highlighter); }
+.ls-icon[data-icon="history"] { --ls-i: var(--ls-i-history); }
+.ls-icon[data-icon="home"] { --ls-i: var(--ls-i-home); }
+.ls-icon[data-icon="image"] { --ls-i: var(--ls-i-image); }
+.ls-icon[data-icon="inbox"] { --ls-i: var(--ls-i-inbox); }
+.ls-icon[data-icon="info"] { --ls-i: var(--ls-i-info); }
+.ls-icon[data-icon="ladder"] { --ls-i: var(--ls-i-ladder); }
+.ls-icon[data-icon="link"] { --ls-i: var(--ls-i-link); }
+.ls-icon[data-icon="list"] { --ls-i: var(--ls-i-list); }
+.ls-icon[data-icon="lock"] { --ls-i: var(--ls-i-lock); }
+.ls-icon[data-icon="login"] { --ls-i: var(--ls-i-login); }
+.ls-icon[data-icon="menu"] { --ls-i: var(--ls-i-menu); }
+.ls-icon[data-icon="message-circle"] { --ls-i: var(--ls-i-message-circle); }
+.ls-icon[data-icon="mic-off"] { --ls-i: var(--ls-i-mic-off); }
+.ls-icon[data-icon="mic"] { --ls-i: var(--ls-i-mic); }
+.ls-icon[data-icon="moon"] { --ls-i: var(--ls-i-moon); }
+.ls-icon[data-icon="next"] { --ls-i: var(--ls-i-next); }
+.ls-icon[data-icon="notebook"] { --ls-i: var(--ls-i-notebook); }
+.ls-icon[data-icon="notice"] { --ls-i: var(--ls-i-notice); }
+.ls-icon[data-icon="offline"] { --ls-i: var(--ls-i-offline); }
+.ls-icon[data-icon="paint-bucket"] { --ls-i: var(--ls-i-paint-bucket); }
+.ls-icon[data-icon="palette"] { --ls-i: var(--ls-i-palette); }
+.ls-icon[data-icon="place"] { --ls-i: var(--ls-i-place); }
+.ls-icon[data-icon="plane"] { --ls-i: var(--ls-i-plane); }
+.ls-icon[data-icon="play"] { --ls-i: var(--ls-i-play); }
+.ls-icon[data-icon="rectangle-horizontal"] { --ls-i: var(--ls-i-rectangle-horizontal); }
+.ls-icon[data-icon="refresh"] { --ls-i: var(--ls-i-refresh); }
+.ls-icon[data-icon="roulette"] { --ls-i: var(--ls-i-roulette); }
+.ls-icon[data-icon="save"] { --ls-i: var(--ls-i-save); }
+.ls-icon[data-icon="scissors"] { --ls-i: var(--ls-i-scissors); }
+.ls-icon[data-icon="search"] { --ls-i: var(--ls-i-search); }
+.ls-icon[data-icon="send"] { --ls-i: var(--ls-i-send); }
+.ls-icon[data-icon="settings"] { --ls-i: var(--ls-i-settings); }
+.ls-icon[data-icon="shapes"] { --ls-i: var(--ls-i-shapes); }
+.ls-icon[data-icon="share"] { --ls-i: var(--ls-i-share); }
+.ls-icon[data-icon="shield-check"] { --ls-i: var(--ls-i-shield-check); }
+.ls-icon[data-icon="shopping-bag"] { --ls-i: var(--ls-i-shopping-bag); }
+.ls-icon[data-icon="sparkles"] { --ls-i: var(--ls-i-sparkles); }
+.ls-icon[data-icon="sprout"] { --ls-i: var(--ls-i-sprout); }
+.ls-icon[data-icon="stack"] { --ls-i: var(--ls-i-stack); }
+.ls-icon[data-icon="star"] { --ls-i: var(--ls-i-star); }
+.ls-icon[data-icon="sunrise"] { --ls-i: var(--ls-i-sunrise); }
+.ls-icon[data-icon="sunset"] { --ls-i: var(--ls-i-sunset); }
+.ls-icon[data-icon="tag"] { --ls-i: var(--ls-i-tag); }
+.ls-icon[data-icon="target"] { --ls-i: var(--ls-i-target); }
+.ls-icon[data-icon="team"] { --ls-i: var(--ls-i-team); }
+.ls-icon[data-icon="thermometer"] { --ls-i: var(--ls-i-thermometer); }
+.ls-icon[data-icon="ticket"] { --ls-i: var(--ls-i-ticket); }
+.ls-icon[data-icon="tip"] { --ls-i: var(--ls-i-tip); }
+.ls-icon[data-icon="train-front"] { --ls-i: var(--ls-i-train-front); }
+.ls-icon[data-icon="trophy"] { --ls-i: var(--ls-i-trophy); }
+.ls-icon[data-icon="type"] { --ls-i: var(--ls-i-type); }
+.ls-icon[data-icon="umbrella"] { --ls-i: var(--ls-i-umbrella); }
+.ls-icon[data-icon="undo"] { --ls-i: var(--ls-i-undo); }
+.ls-icon[data-icon="upload"] { --ls-i: var(--ls-i-upload); }
+.ls-icon[data-icon="user"] { --ls-i: var(--ls-i-user); }
+.ls-icon[data-icon="utensils"] { --ls-i: var(--ls-i-utensils); }
+.ls-icon[data-icon="video"] { --ls-i: var(--ls-i-video); }
+.ls-icon[data-icon="view"] { --ls-i: var(--ls-i-view); }
+.ls-icon[data-icon="volume-2"] { --ls-i: var(--ls-i-volume-2); }
+.ls-icon[data-icon="vote"] { --ls-i: var(--ls-i-vote); }
+.ls-icon[data-icon="wait"] { --ls-i: var(--ls-i-wait); }
+.ls-icon[data-icon="warn"] { --ls-i: var(--ls-i-warn); }
+.ls-icon[data-icon="waves"] { --ls-i: var(--ls-i-waves); }
+.ls-icon[data-icon="whistle"] { --ls-i: var(--ls-i-whistle); }
+.ls-icon[data-icon="wind"] { --ls-i: var(--ls-i-wind); }
+.ls-icon[data-icon="zap"] { --ls-i: var(--ls-i-zap); }
+/* ---- 線アイコン：ここまで ---- */

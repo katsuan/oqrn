@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="ja" data-ls-dark="auto">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <link rel="icon" href="../shared/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../shared/apple-touch-icon.png" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <meta name="theme-color" content="#f5f4f9" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#16151a" media="(prefers-color-scheme: dark)">
+    <title>場所・予定｜おくるん</title>
+    <meta name="description" content="Google Mapsの場所や予定をカードにして、LINEのトークに送れます。" />
+    <link rel="stylesheet" href="../shared/ui.css?v=202612052241" />
+    <link rel="stylesheet" href="./style.css?v=202612052241" />
+    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+    <script src="../config.js?v=202612052241"></script>
+    <script src="../shared/log.js?v=202612052241"></script>
+    <script src="../shared/credit.js?v=202612052241"></script>
+    <script src="../shared/plan.js?v=202612052241"></script>
+    <script src="../shared/liff.js?v=202612052241"></script>
+    <script src="../shared/season.js?v=202612052241" defer></script>
+    <script src="../shared/ui.js?v=202612052241" defer></script>
+    <script type="module" src="./app.js?v=202612052241"></script>
+  </head>
+  <body class="ls-has-sendbar">
+    <main class="ls-page">
+      <header class="ls-topbar">
+        <a class="ls-back" href="../">おくるん</a>
+        <h1 class="ls-title">場所・予定</h1>
+        <span class="ls-topbar-end"></span>
+      </header>
+
+      <div class="ls-tabs" role="tablist" aria-label="共有する内容">
+        <button id="tab-map" class="ls-tab" type="button" role="tab" data-tab="map" aria-controls="panel-map" aria-selected="true"><span class="ls-icon" data-icon="place" aria-hidden="true"></span>場所</button>
+        <button id="tab-calendar" class="ls-tab" type="button" role="tab" data-tab="calendar" aria-controls="panel-calendar" aria-selected="false" tabindex="-1"><span class="ls-icon" data-icon="calendar" aria-hidden="true"></span>予定</button>
+      </div>
+
+      <!-- ===== 場所 ===== -->
+      <div id="panel-map" class="ls-stack" role="tabpanel" aria-labelledby="tab-map">
+        <section class="ls-preview">
+          <span class="ls-preview-label">送信プレビュー</span>
+          <!-- 文字はここで直接編集する。写真・住所・バッジ・ボタンはタップで設定へ（map.js が中身を書き換える） -->
+          <div id="mapPreview" class="talk-card">
+            <div id="mapHeaderBand" class="preview-header">
+              <input id="mapHeaderTitle" class="preview-input preview-header-title" type="text" maxlength="40" placeholder="見出し（空ならヘッダーなし）" aria-label="ヘッダーの見出し" />
+              <div id="mapHeaderSubRow"><input id="mapHeaderSub" class="preview-input preview-header-sub" type="text" maxlength="60" placeholder="例：10/18（土）10:00 集合" aria-label="ヘッダーのサブタイトル" /></div>
+            </div>
+            <img id="mapPreviewPhoto" class="preview-photo" alt="" hidden data-jump="mapPlacePanel" data-jump-focus="mapSearchInput mapTitle" role="button" tabindex="0" aria-label="場所を選び直す" />
+            <div class="talk-card-body">
+              <div class="preview-title-row">
+                <span aria-hidden="true">📍</span>
+                <input id="mapTitleInline" class="preview-input preview-title" type="text" maxlength="80" placeholder="場所名" aria-label="場所名" />
+              </div>
+              <p id="mapPreviewAddress" class="preview-sub" hidden data-jump="mapPlacePanel" data-jump-focus="mapSearchInput mapTitle" role="button" tabindex="0"></p>
+              <div id="mapPreviewBadges" class="preview-badges" hidden data-jump="mapBadgeFold" data-jump-focus="customBadge" role="button" tabindex="0" aria-label="バッジを編集"></div>
+              <!-- バッジは候補から選ぶのが中心なので、＋ で候補の並んだ設定へ移る -->
+              <button id="mapBadgeAdd" class="ls-optional-add" type="button" data-jump="mapBadgeFold">＋ バッジ</button>
+              <div id="mapCommentRow" class="preview-item preview-block">
+                <span class="preview-key">コメント</span>
+                <textarea id="mapComment" class="preview-input preview-value" rows="1" maxlength="300" placeholder="例：ここ行ってみたい！" aria-label="コメント"></textarea>
+              </div>
+            </div>
+            <div class="preview-actions">
+              <span class="preview-link primary" data-jump="mapPlacePanel" data-jump-focus="mapUrl" role="button" tabindex="0">地図を開く</span>
+            </div>
+            <p class="ls-credit">Created by おくるん ›</p>
+          </div>
+        </section>
+
+        <section id="mapPlacePanel" class="ls-panel">
+          <div class="ls-panel-head">
+            <h2 class="ls-panel-title"><span class="ls-icon" data-icon="place" aria-hidden="true"></span>場所</h2>
+            <p id="mapIntro" class="ls-panel-note">検索して選ぶと、場所名・住所・写真が入ります。</p>
+          </div>
+
+          <div class="ls-field" data-place-search>
+            <label class="ls-label" for="mapSearchInput">場所を検索</label>
+            <div class="ls-row">
+              <input id="mapSearchInput" class="ls-input" type="search" enterkeyhint="search" placeholder="例：東京タワー / 渋谷 カフェ" />
+              <button id="mapSearchButton" class="ls-button" type="button">検索</button>
+            </div>
+            <div id="mapSearchResults" class="ls-list"></div>
+          </div>
+
+          <div class="ls-field">
+            <label class="ls-label" for="mapTitle">場所名</label>
+            <input id="mapTitle" class="ls-input" type="text" maxlength="80" placeholder="例：東京タワー" />
+            <p id="mapAddress" class="ls-hint" hidden></p>
+            <button id="mapFindButton" class="ls-button" type="button"><span class="ls-icon" data-icon="search" aria-hidden="true"></span>Google Mapsで探す</button>
+          </div>
+
+          <div class="ls-field">
+            <label class="ls-label" for="mapUrl">Google Maps のURL（任意）</label>
+            <div class="ls-row">
+              <input id="mapUrl" class="ls-input" type="url" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://maps.app.goo.gl/..." />
+              <button id="mapPasteButton" class="ls-button" type="button">貼り付け</button>
+            </div>
+            <p class="ls-hint">Google Maps の「共有」→「リンクをコピー」で貼り付けます。空なら場所名で検索するリンクになります。</p>
+          </div>
+
+          <div class="ls-actions">
+            <button id="mapOpenButton" class="ls-button" type="button">地図で確認</button>
+            <button id="mapCreateEventButton" class="ls-button" type="button"><span class="ls-icon" data-icon="calendar" aria-hidden="true"></span>この場所で予定を作る</button>
+          </div>
+        </section>
+
+        <div class="ls-folds">
+          <details class="ls-fold">
+            <summary><span class="ls-icon ls-fold-icon" data-icon="stack" aria-hidden="true"></span>テンプレート</summary>
+            <div class="ls-fold-body">
+              <p class="ls-hint">選ぶと中身が入れ替わります。今の内容も名前を付けて保存できます。</p>
+              <div id="mapTemplateList" class="ls-list"></div>
+              <div class="ls-row">
+                <input id="mapTemplateName" class="ls-input" type="text" maxlength="40" placeholder="名前を付けて保存" aria-label="保存するテンプレートの名前" />
+                <button id="mapTemplateSave" class="ls-button" type="button">保存</button>
+              </div>
+            </div>
+          </details>
+
+          <details id="mapHeaderFold" class="ls-fold">
+            <summary><span class="ls-icon ls-fold-icon" data-icon="palette" aria-hidden="true"></span>見た目 <span id="mapHeaderMeta" class="ls-fold-meta"></span></summary>
+            <div class="ls-fold-body">
+              <span class="ls-label">カラー</span>
+              <div id="mapHeaderThemes" class="ls-swatches" role="group" aria-label="ヘッダーの色"></div>
+              <p class="ls-hint">見出しを空にすると、色の帯なしで送ります。</p>
+            </div>
+          </details>
+
+          <details id="mapBadgeFold" class="ls-fold">
+            <summary><span class="ls-icon ls-fold-icon" data-icon="tag" aria-hidden="true"></span>バッジ <span id="badgeMeta" class="ls-fold-meta">なし</span></summary>
+            <div class="ls-fold-body">
+              <div id="badgeList" class="ls-chips"></div>
+              <div class="ls-row">
+                <input id="customBadge" class="ls-input" type="text" maxlength="12" aria-label="バッジを追加" placeholder="例：駅近 / 子連れOK" />
+                <button id="addBadgeButton" class="ls-button" type="button">追加</button>
+              </div>
+              <p class="ls-hint">最大5つまで選べます。</p>
+            </div>
+          </details>
+        </div>
+
+        <button id="mapShareButton" type="button" hidden>カードでおくるん</button>
+        <p id="mapMessage" class="message" hidden></p>
+      </div>
+
+      <!-- ===== 予定 ===== -->
+      <div id="panel-calendar" role="tabpanel" aria-labelledby="tab-calendar" hidden>
+        <form id="eventForm" class="ls-stack" novalidate>
+          <section class="ls-preview">
+            <span class="ls-preview-label">送信プレビュー</span>
+            <!-- 文字はここで直接編集する。日時・場所・ボタンはタップで設定へ（calendar.js が中身を書き換える） -->
+            <div id="previewCard" class="talk-card">
+              <div id="eventHeaderBand" class="preview-header">
+                <input id="eventHeaderTitle" class="preview-input preview-header-title" type="text" maxlength="40" placeholder="見出し（空ならヘッダーなし）" aria-label="ヘッダーの見出し" />
+                <div id="eventHeaderSubRow"><input id="eventHeaderSub" class="preview-input preview-header-sub" type="text" maxlength="60" placeholder="例：持ち物は筆記用具" aria-label="ヘッダーのサブタイトル" /></div>
+              </div>
+              <img id="eventPreviewPhoto" class="preview-photo" alt="" hidden data-jump="locationAccordion" data-jump-focus="location" role="button" tabindex="0" aria-label="場所を編集" />
+              <div class="talk-card-body">
+                <input id="titleInline" class="preview-input preview-title" type="text" maxlength="80" placeholder="件名" aria-label="件名" />
+                <div id="eventPreviewRows" class="preview-grid"></div>
+                <div id="detailsRow" class="preview-item">
+                  <span class="preview-key">メモ</span>
+                  <textarea id="details" class="preview-input preview-value" rows="1" placeholder="例：持ち物、集合場所など" aria-label="予定のメモ"></textarea>
+                </div>
+              </div>
+              <div id="eventPreviewActions" class="preview-actions"></div>
+              <p class="ls-credit">Created by おくるん ›</p>
+            </div>
+          </section>
+
+          <section id="eventPanel" class="ls-panel">
+            <div class="ls-panel-head">
+              <h2 class="ls-panel-title"><span class="ls-icon" data-icon="calendar" aria-hidden="true"></span>予定</h2>
+              <p class="ls-panel-note">件名と日時だけで作れます。相手はそのままGoogleカレンダーに追加できます。</p>
+            </div>
+
+            <label class="ls-field">
+              <span class="ls-label">件名</span>
+              <input id="title" class="ls-input" type="text" maxlength="80" placeholder="例：打ち合わせ" />
+            </label>
+
+            <div class="ls-field">
+              <div class="field-head">
+                <span class="ls-label">開始</span>
+                <label class="ls-chip is-small"><input id="allDayToggle" type="checkbox" />終日</label>
+              </div>
+              <div class="ls-row datetime-row">
+                <input id="startDate" class="ls-input" type="date" aria-label="開始日" />
+                <input id="startTime" class="ls-input" type="time" step="900" aria-label="開始時刻" />
+              </div>
+            </div>
+
+            <div class="ls-field">
+              <span class="ls-label">長さ</span>
+              <div class="ls-chips" data-duration-group="timed">
+                <button class="ls-chip" type="button" data-duration-minutes="30">30分</button>
+                <button class="ls-chip" type="button" data-duration-minutes="60">1時間</button>
+                <button class="ls-chip" type="button" data-duration-minutes="90">1時間半</button>
+                <button class="ls-chip" type="button" data-duration-minutes="120">2時間</button>
+              </div>
+              <div class="ls-chips" data-duration-group="allDay" hidden>
+                <button class="ls-chip" type="button" data-duration-minutes="1440">1日</button>
+                <button class="ls-chip" type="button" data-duration-minutes="2880">2日</button>
+                <button class="ls-chip" type="button" data-duration-minutes="4320">3日</button>
+              </div>
+              <p class="ls-hint">タップで開始からその長さの終了が入ります。ない長さは「終了」を直接入力してください。</p>
+            </div>
+
+            <div class="ls-field">
+              <span class="ls-label">終了</span>
+              <div class="ls-row datetime-row">
+                <input id="endDate" class="ls-input" type="date" aria-label="終了日" />
+                <input id="endTime" class="ls-input" type="time" step="900" aria-label="終了時刻" />
+              </div>
+              <p id="durationSummary" class="ls-hint">開始日時を入力すると所要時間を表示します。</p>
+            </div>
+          </section>
+
+          <div class="ls-folds">
+            <details id="eventHeaderFold" class="ls-fold">
+              <summary><span class="ls-icon ls-fold-icon" data-icon="palette" aria-hidden="true"></span>見た目 <span id="eventHeaderMeta" class="ls-fold-meta"></span></summary>
+              <div class="ls-fold-body">
+                <span class="ls-label">カラー</span>
+                <div id="eventHeaderThemes" class="ls-swatches" role="group" aria-label="ヘッダーの色"></div>
+                <p class="ls-hint">見出しを空にすると、色の帯なしで送ります。</p>
+              </div>
+            </details>
+
+            <details id="locationAccordion" class="ls-fold">
+              <summary><span class="ls-icon ls-fold-icon" data-icon="place" aria-hidden="true"></span>場所 <span id="locationState" class="ls-fold-meta">なし</span></summary>
+              <div class="ls-fold-body">
+                <input id="location" class="ls-input" type="text" aria-label="場所" placeholder="例：渋谷オフィス 5F 会議室A" />
+                <button id="locationFindButton" class="ls-button" type="button"><span class="ls-icon" data-icon="search" aria-hidden="true"></span>Google Mapsで探す</button>
+                <div class="ls-field" data-place-search>
+                  <div class="ls-row">
+                    <input id="locationSearchInput" class="ls-input" type="search" enterkeyhint="search" aria-label="地図で場所を検索" placeholder="地図で場所を検索" />
+                    <button id="locationSearchButton" class="ls-button" type="button">検索</button>
+                  </div>
+                  <div id="locationSearchResults" class="ls-list"></div>
+                </div>
+                <input id="locationMapUrl" class="ls-input" type="url" inputmode="url" autocapitalize="off" spellcheck="false" aria-label="場所のGoogle Maps URL" placeholder="Google Maps のURL（任意）" />
+                <p class="ls-hint">カードに「地図を開く」ボタンが付きます（URLが空なら場所名で検索）。</p>
+              </div>
+            </details>
+
+            <details id="urlFold" class="ls-fold">
+              <summary><span class="ls-icon ls-fold-icon" data-icon="link" aria-hidden="true"></span>リンクボタン <span id="urlState" class="ls-fold-meta">なし</span></summary>
+              <div class="ls-fold-body">
+                <input id="url" class="ls-input" type="url" inputmode="url" autocapitalize="off" spellcheck="false" aria-label="関連URL" placeholder="https://example.com" />
+                <p class="ls-hint">入れると、カードに「関連URLを開く」ボタンが付きます。</p>
+              </div>
+            </details>
+
+            <details id="optionalAccordion" class="ls-fold">
+              <summary><span class="ls-icon ls-fold-icon" data-icon="settings" aria-hidden="true"></span>詳しい設定 <span id="optionalCount" class="ls-fold-meta">なし</span></summary>
+              <div class="ls-fold-body">
+                <label class="ls-field">
+                  <span class="ls-label">タイムゾーン</span>
+                  <input id="timezone" class="ls-input" type="text" placeholder="例：Asia/Tokyo" />
+                </label>
+                <label class="ls-field">
+                  <span class="ls-label">繰り返し</span>
+                  <input id="recur" class="ls-input" type="text" placeholder="例：RRULE:FREQ=WEEKLY;BYDAY=MO" />
+                </label>
+                <label class="ls-field">
+                  <span class="ls-label">参照元の名前</span>
+                  <input id="sourceName" class="ls-input" type="text" placeholder="例：予定共有ページ" />
+                </label>
+                <label class="ls-field">
+                  <span class="ls-label">参照元のURL</span>
+                  <input id="sourceUrl" class="ls-input" type="url" inputmode="url" placeholder="https://example.com" />
+                </label>
+                <div class="ls-field">
+                  <span class="ls-label">その他のパラメータ</span>
+                  <div id="customParamsList" class="ls-stack param-list"></div>
+                  <button id="addParamButton" class="ls-button" type="button">＋ 項目を追加</button>
+                  <p class="ls-hint">キーと値の両方を入れた行だけリンクに含めます。</p>
+                </div>
+              </div>
+            </details>
+
+            <details id="calendarLinkFold" class="ls-fold">
+              <summary><span class="ls-icon ls-fold-icon" data-icon="clipboard" aria-hidden="true"></span>登録用リンク <span class="ls-fold-meta">開く・コピー</span></summary>
+              <div class="ls-fold-body">
+                <textarea id="generatedUrl" class="ls-input url-output" rows="3" readonly aria-label="カレンダー登録用のリンク"></textarea>
+                <div class="ls-actions">
+                  <button id="openUrlButton" class="ls-button" type="button">カレンダーで開く</button>
+                  <button id="copyUrlButton" class="ls-button" type="button">リンクをコピー</button>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <button id="shareTargetButton" type="button" hidden>カードでおくるん</button>
+          <p id="statusMessage" class="message" hidden></p>
+        </form>
+      </div>
+    </main>
+
+    <div class="ls-sendbar">
+      <div class="ls-sendbar-inner">
+        <p id="sendBarMessage" class="ls-status" aria-live="polite"></p>
+        <button id="sendBarButton" class="ls-send line is-oqrn" type="button" disabled>カードでおくるん</button>
+      </div>
+    </div>
+    <!-- 電波がなくても開けるように（sw.js） -->
+    <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js").catch(() => {});</script>
+  </body>
+</html>

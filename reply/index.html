@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ja" data-ls-dark="auto">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="icon" href="../shared/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../shared/apple-touch-icon.png" />
+    <meta name="theme-color" content="#f5f4f9" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#16151a" media="(prefers-color-scheme: dark)">
+    <meta name="robots" content="noindex" />
+    <title>トークに送る｜おくるん</title>
+    <meta name="description" content="おくるんのカードのボタンから、トークに返事を送ります。" />
+    <link rel="stylesheet" href="../shared/ui.css?v=202612052241" />
+    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+    <script src="../config.js?v=202612052241"></script>
+    <script src="../shared/log.js?v=202612052241"></script>
+    <script src="../shared/liff.js?v=202612052241"></script>
+    <script src="../shared/season.js?v=202612052241" defer></script>
+    <script src="./app.js?v=202612052241" defer></script>
+    <style>
+      /* 送る文を LINE の吹き出し（自分の発言＝右寄せの緑）のように見せる */
+      .reply-talk {
+        display: grid;
+        justify-items: end;
+        gap: 8px;
+        padding: 20px 14px;
+        border-radius: var(--ls-radius-lg);
+        background: var(--ls-talk-bg);
+      }
+
+      /* その場で書きかえられる吹き出し（中身に合わせて伸びる） */
+      .reply-bubble {
+        display: block;
+        width: 85%;
+        max-width: 85%;
+        margin: 0;
+        border: none;
+        outline: none;
+        resize: none;
+        overflow: hidden;
+        font-family: inherit;
+        padding: 10px 14px;
+        border-radius: 18px 4px 18px 18px;
+        background: #8de055;
+        color: #111;
+        font-size: 16px;
+        line-height: 1.5;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      @supports (field-sizing: content) {
+        .reply-bubble {
+          width: auto;
+          min-width: 6em;
+          field-sizing: content;
+        }
+      }
+
+      .reply-bubble:focus {
+        box-shadow: 0 0 0 3px rgba(108, 71, 255, 0.45);
+      }
+
+      .reply-label {
+        justify-self: center;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: rgba(0, 0, 0, 0.18);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body class="ls-has-sendbar">
+    <main class="ls-page">
+      <header class="ls-topbar">
+        <a class="ls-back" href="../">おくるん</a>
+        <h1 class="ls-title">トークに送る</h1>
+        <span class="ls-topbar-end"></span>
+      </header>
+
+      <div class="ls-stack">
+        <section id="choiceArea" class="ls-panel" hidden>
+          <h2 id="choiceTitle" class="ls-panel-title">候補をえらぶ</h2>
+          <div id="choices" class="ls-chips"></div>
+        </section>
+        <section class="reply-talk" aria-labelledby="replyLabel">
+          <span id="replyLabel" class="reply-label">送る内容</span>
+          <textarea id="replyText" class="reply-bubble" rows="1" maxlength="500" aria-label="送る内容"></textarea>
+        </section>
+        <p id="replyNote" class="ls-hint">吹き出しはタップで書きかえられます。あなたの名前で送られるので、確かめてから送ってください。</p>
+      </div>
+    </main>
+
+    <div class="ls-sendbar">
+      <div class="ls-sendbar-inner">
+        <div id="outsideHelp" hidden></div>
+        <p id="status" class="ls-status" aria-live="polite"></p>
+        <div class="ls-sendbar-row">
+          <button id="copyButton" class="ls-send ls-send-secondary" type="button">コピー</button>
+          <button id="sendButton" class="ls-send line is-oqrn" type="button" disabled>この内容で送る</button>
+        </div>
+      </div>
+    </div>
+    <!-- 電波がなくても開けるように（sw.js） -->
+    <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js").catch(() => {});</script>
+  </body>
+</html>

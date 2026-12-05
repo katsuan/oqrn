@@ -1,0 +1,276 @@
+/* 文字・手書き固有の見た目。共通部品は shared/ui.css */
+
+/* 画像の範囲。塗りつぶさず点線だけにして、画像そのものの背景（仕上げ → 背景）をそのまま見せる */
+.canvas-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  outline: 1.5px dashed rgba(128, 128, 128, 0.55);
+  outline-offset: 2px;
+}
+
+.canvas-frame canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 手書き中だけ、キャンバス上のスクロール・長押しメニュー・文字選択を止めて描けるようにする */
+.canvas-frame.is-drawing,
+.canvas-frame.is-drawing canvas {
+  touch-action: none;
+  overscroll-behavior: contain;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.canvas-frame.is-drawing canvas {
+  cursor: crosshair;
+}
+
+.canvas-frame.is-drawing {
+  box-shadow: 0 0 0 3px rgba(108, 71, 255, 0.55);
+}
+
+.draw-hint {
+  position: absolute;
+  inset: auto 0 14px;
+  margin: 0;
+  color: var(--ls-subtext);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  pointer-events: none;
+}
+
+
+.text-input {
+  min-height: 64px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* よく使う文字の候補は数が多いので、ほかのチップより詰めて小さくする */
+.text-presets {
+  gap: 6px;
+}
+
+.text-presets .ls-chip {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.sheet-preview {
+  justify-self: center;
+  width: min(60vw, 220px);
+  aspect-ratio: 1;
+  border-radius: var(--ls-radius-md);
+  object-fit: contain;
+  /* 長押しで保存できるようにする */
+  -webkit-touch-callout: default;
+}
+
+/* 送った画像の一覧 */
+.history-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.history-item {
+  position: relative;
+}
+
+.history-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 4px;
+  border: 1px solid var(--ls-line);
+  border-radius: var(--ls-radius-md);
+  cursor: pointer;
+}
+
+.history-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.history-remove {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--ls-line);
+  border-radius: 999px;
+  background: var(--ls-surface);
+  color: var(--ls-subtext);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* 見た目は小さい丸のまま、押せる範囲は 44px に広げる（docs/ux.md C3） */
+.history-remove::before {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
+
+
+
+
+/* 送り方ごとの見え方。画像：トークの背景の上に画像だけ／カード：白いカードの中に画像 */
+.card-frame {
+  justify-self: center;
+  width: min(100%, 320px);
+}
+
+/* LINE のカード（giga）と同じく、画像は余白なしでカードの上と左右の端まで入り、下に Created by が付く */
+.image-stage[data-send-mode="card"] .card-frame {
+  display: grid;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+}
+
+/* 描く範囲の角をカードの上の角と同じ丸みにする（四角い枠だと角がカードで切れてずれて見える） */
+.image-stage[data-send-mode="card"] .canvas-frame {
+  border-radius: 18px 18px 0 0;
+  outline: none;
+}
+
+/* 手書き中の枠はカードの内側に、角の丸みに沿って重ねる（キャンバスの上に描くので隠れない） */
+.image-stage[data-send-mode="card"] .canvas-frame.is-drawing {
+  box-shadow: none;
+}
+
+.image-stage[data-send-mode="card"] .canvas-frame.is-drawing::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid rgba(108, 71, 255, 0.55);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.image-stage[data-send-mode="card"] .ls-credit {
+  padding: 8px;
+}
+
+.image-stage[data-send-mode="image"] .card-only {
+  display: none;
+}
+
+.send-mode-row {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.send-mode-label {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.18);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.send-mode-chips {
+  justify-content: center;
+  gap: 6px;
+}
+
+.send-mode-chips .ls-chip:not(.is-active) {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+/* ペンの太さ：スライダーと、実際に描ける太さの見本 */
+.pen-size-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pen-size-range {
+  flex: 1;
+  min-width: 0;
+  height: var(--ls-tap);
+  margin: 0;
+  accent-color: var(--ls-accent);
+}
+
+.pen-size-dot-box {
+  display: grid;
+  flex: 0 0 48px;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--ls-line);
+  border-radius: var(--ls-radius-md);
+  background: var(--ls-surface-sub);
+}
+
+.pen-size-dot {
+  max-width: 44px;
+  max-height: 44px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px var(--ls-line);
+}
+
+/* 手書きタブで、下に文字が入っていることと「文字を消す」を出す */
+.draw-text-row {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ls-line);
+}
+
+/* 画像で送るときの「動き」。選べないことがわかるよう見出しも薄くする */
+.ls-fold.is-unavailable > summary {
+  color: var(--ls-faint);
+}
+
+.ls-fold.is-unavailable .ls-fold-icon {
+  opacity: 0.45;
+}
+
+/* 色の丸の行替え（1行目：基本の色、2行目：共通の並び＋ほかの色） */
+.ls-swatch-break {
+  flex-basis: 100%;
+  height: 0;
+  margin-top: -4px;
+}
+
+/* 完成イメージ（送信プレビューの切り替え）：描く範囲の点線や手書き中の枠・案内を隠す */
+.ls-preview.is-viewing .card-frame {
+  pointer-events: none;
+}
+
+.ls-preview.is-viewing .canvas-frame,
+.ls-preview.is-viewing .canvas-frame.is-drawing {
+  outline: none;
+  box-shadow: none;
+}
+
+.ls-preview.is-viewing .canvas-frame.is-drawing::after,
+.ls-preview.is-viewing .draw-hint {
+  display: none;
+}
+
+/* カードで送るときの大きさ（LINE のカードの幅。お知らせカードと同じ比率） */
+.image-stage[data-send-mode="card"] .card-frame[data-size="nano"] { max-width: 31%; }
+.image-stage[data-send-mode="card"] .card-frame[data-size="micro"] { max-width: 41%; }
+.image-stage[data-send-mode="card"] .card-frame[data-size="deca"] { max-width: 57%; }
+.image-stage[data-send-mode="card"] .card-frame[data-size="hecto"] { max-width: 62%; }
+.image-stage[data-send-mode="card"] .card-frame[data-size="kilo"] { max-width: 67%; }
+.image-stage[data-send-mode="card"] .card-frame[data-size="mega"] { max-width: 78%; }

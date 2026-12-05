@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ja" data-ls-dark="auto">
+  <head>
+    <meta charset="utf-8" />
+    <!-- カードの見本の中の小さな入力欄（LINE のカードと同じ字の大きさ）をタップしても、iPhone が自動で拡大して画面がずれないように（指での拡大は iPhone ではそのままできる） -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="icon" href="../shared/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../shared/apple-touch-icon.png" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <meta name="theme-color" content="#f5f4f9" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#16151a" media="(prefers-color-scheme: dark)">
+    <title>お知らせカード｜おくるん</title>
+    <meta name="description" content="見出し・写真・バッジ・リンクボタン付きのお知らせカードを、LINEのトークに送れます。" />
+    <link rel="stylesheet" href="../shared/ui.css?v=202612052241" />
+    <link rel="stylesheet" href="./style.css?v=202612052241" />
+    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+    <script src="../config.js?v=202612052241"></script>
+    <script src="../shared/log.js?v=202612052241"></script>
+    <script src="../shared/credit.js?v=202612052241"></script>
+    <script src="../shared/plan.js?v=202612052241"></script>
+    <script src="../shared/liff.js?v=202612052241"></script>
+    <script src="../shared/season.js?v=202612052241" defer></script>
+    <script src="../shared/ui.js?v=202612052241" defer></script>
+    <!-- お知らせカードの本体。役割ごとのファイルを、この順に読む（core が先、main が最後。どれも同じ範囲の変数を使う） -->
+    <script src="./js/config.js?v=202612052241" defer></script>
+    <script src="./js/store.js?v=202612052241" defer></script>
+    <script src="./js/state.js?v=202612052241" defer></script>
+    <script src="./js/url.js?v=202612052241" defer></script>
+    <script src="./js/deck.js?v=202612052241" defer></script>
+    <script src="./js/render.js?v=202612052241" defer></script>
+    <script src="./js/kinds.js?v=202612052241" defer></script>
+    <script src="./js/soccer.js?v=202612052241" defer></script>
+    <script src="./js/card.js?v=202612052241" defer></script>
+    <script src="./js/photo.js?v=202612052241" defer></script>
+    <script src="./js/templates.js?v=202612052241" defer></script>
+    <script src="./js/send.js?v=202612052241" defer></script>
+    <script src="./js/events.js?v=202612052241" defer></script>
+    <script src="./app.js?v=202612052241" defer></script>
+  </head>
+  <body class="ls-has-sendbar">
+    <main class="ls-page">
+      <header class="ls-topbar">
+        <a class="ls-back" href="../">おくるん</a>
+        <h1 class="ls-title">お知らせカード</h1>
+        <span class="ls-topbar-end"></span>
+      </header>
+
+      <div class="ls-stack">
+        <section class="ls-preview">
+          <span class="ls-preview-label">送信プレビュー</span>
+          <!-- 複数枚（横スクロール）で送るときのカードの切り替え。カードを左右にスワイプしても切り替わる -->
+          <div class="card-deck">
+            <div id="cardTabs" class="card-tabs" role="tablist" aria-label="カード"></div>
+            <button id="cardRemoveButton" class="card-remove" type="button" hidden>このカードを消す</button>
+          </div>
+          <!-- カードの種類（カードごと） -->
+          <div id="kindChips" class="ls-chips kind-chips" role="radiogroup" aria-label="カードの種類"></div>
+          <!-- 2枚以上のときは左右に前後のカードの端を見せる（タップ・横スワイプ・横スクロールで移動） -->
+          <div id="cardStage" class="card-stage">
+            <div id="peekPrev" class="card-peek is-prev" role="button" aria-label="前のカードへ" hidden></div>
+            <div id="bubble" class="bubble">
+              <div id="bubbleHeader" class="bubble-header">
+                <input id="headerInput" class="bubble-input bubble-header-title" type="text" maxlength="60" placeholder="タイトル" aria-label="タイトル" />
+                <div id="dateRow"><input id="dateInput" class="bubble-input bubble-header-date" type="text" maxlength="80" placeholder="サブタイトル" aria-label="サブタイトル" /></div>
+              </div>
+              <div id="heroArea" class="bubble-hero" hidden>
+                <img id="heroImage" alt="" />
+              </div>
+              <div class="bubble-body">
+                <textarea id="titleInput" class="bubble-input bubble-title" rows="1" maxlength="120" placeholder="本文タイトル" aria-label="本文タイトル"></textarea>
+                <div id="badgeRow" class="bubble-badges" hidden></div>
+                <button id="badgeAddButton" class="ls-optional-add" type="button">＋ バッジ</button>
+                <div id="detailRow"><textarea id="detailInput" class="bubble-input bubble-detail" rows="1" maxlength="1000" placeholder="詳細" aria-label="詳細"></textarea></div>
+                <!-- 投票の候補・チェックリストの項目（複数行を貼ると1行ずつに分かれる） -->
+                <div id="itemsArea" class="bubble-items" hidden></div>
+                <button id="itemAddButton" class="ls-optional-add" type="button" hidden>＋ 候補</button>
+                <input id="doneButton" class="bubble-action bubble-done" type="text" maxlength="40" aria-label="チェックリストのボタンの文言" hidden />
+                <!-- チケット：出発 → 到着、欠け丸付きのミシン目、項目名＋値 -->
+                <div id="ticketArea" class="bubble-ticket" hidden>
+                  <div class="ticket-route">
+                    <div class="ticket-end">
+                      <input id="routeFrom" class="bubble-input ticket-big" type="text" maxlength="20" placeholder="上海" aria-label="出発" />
+                      <input id="routeFromSub" class="bubble-input ticket-small" type="text" maxlength="30" placeholder="16:10" aria-label="出発の時刻など" />
+                    </div>
+                    <span class="ticket-arrow" aria-hidden="true">→</span>
+                    <div class="ticket-end is-end">
+                      <input id="routeTo" class="bubble-input ticket-big" type="text" maxlength="20" placeholder="大阪" aria-label="到着" />
+                      <input id="routeToSub" class="bubble-input ticket-small" type="text" maxlength="30" placeholder="19:30" aria-label="到着の時刻など" />
+                    </div>
+                  </div>
+                  <div class="ticket-perf" aria-hidden="true"></div>
+                  <div id="pairsArea" class="ticket-pairs"></div>
+                  <button id="pairAddButton" class="ls-optional-add" type="button">＋ 項目</button>
+                </div>
+                <!-- クーポン：特典（大きく）、ミシン目、コードと有効期限 -->
+                <div id="couponArea" class="bubble-coupon" hidden>
+                  <input id="couponOffer" class="bubble-input coupon-offer" type="text" maxlength="20" placeholder="20% OFF" aria-label="特典" />
+                  <div class="ticket-perf" aria-hidden="true"></div>
+                  <label class="coupon-field"><span>コード</span><input id="couponCode" class="bubble-input coupon-code" type="text" maxlength="30" placeholder="（任意）OQRN2026" /></label>
+                  <label class="coupon-field"><span>有効期限</span><input id="couponExpiry" class="bubble-input" type="text" maxlength="30" placeholder="（任意）2026年12月31日まで" /></label>
+                </div>
+                <!-- サッカー：スタメン（ピッチに配置）・試合結果。中身はさくせん盤（サッカーのツール）から渡される（card/js/soccer.js） -->
+                <div id="lineupArea" class="bubble-soccer" hidden></div>
+                <div id="matchArea" class="bubble-soccer" hidden></div>
+                <a id="soccerEditLink" class="ls-optional-add sc-edit" href="#" hidden><span class="ls-icon" data-icon="edit" aria-hidden="true"></span>さくせん盤で直す</a>
+                <div id="buttonStack" class="bubble-actions" hidden></div>
+              </div>
+              <p class="ls-credit">Created by おくるん ›</p>
+            </div>
+            <div id="peekNext" class="card-peek is-next" role="button" aria-label="次のカードへ" hidden></div>
+          </div>
+          <!-- カードを足すのはカードの下（次のカードは右に並ぶ） -->
+          <button id="cardAddButton" class="ls-optional-add card-add" type="button">＋ カードを追加</button>
+        </section>
+
+        <div class="ls-folds">
+          <details class="ls-fold">
+            <summary><span class="ls-icon ls-fold-icon" data-icon="stack" aria-hidden="true"></span>テンプレート</summary>
+            <div class="ls-fold-body">
+              <p class="ls-hint">選ぶと中身が入れ替わります（直後なら元に戻せます）。今の内容も名前を付けて保存できます。</p>
+              <div id="presetGrid" class="preset-grid"></div>
+              <div id="templateList" class="ls-list"></div>
+              <div class="ls-row">
+                <input id="templateNameInput" class="ls-input" type="text" maxlength="40" placeholder="名前を付けて保存" aria-label="保存するテンプレートの名前" />
+                <button id="saveTemplateButton" class="ls-button" type="button">保存</button>
+              </div>
+            </div>
+          </details>
+
+          <!-- 色や大きさはカード全体の印象を決めるので、テンプレートの次に置く -->
+          <details class="ls-fold">
+            <summary><span class="ls-icon ls-fold-icon" data-icon="palette" aria-hidden="true"></span>見た目 <span id="lookMeta" class="ls-fold-meta"></span></summary>
+            <div class="ls-fold-body">
+              <div class="ls-field">
+                <span class="ls-label">カラー</span>
+                <div class="ls-swatches" role="radiogroup" aria-label="カラー">
+                  <!-- 色の並びは shared/ui.js の PALETTE（app.js がここに並べる）。最後が「ほかの色」 -->
+                  <span id="themeSwatches"></span>
+                  <label class="ls-swatch is-custom">
+                    <input type="radio" name="theme" value="custom" tabindex="-1" />
+                    <input id="customColorInput" type="color" value="#f59e0b" aria-label="ほかの色を選ぶ" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="ls-field">
+                <span class="ls-label">カードの大きさ</span>
+                <!-- nano（小）〜 giga（大）の7段階。LINE の bubble.size と同じ -->
+                <div class="size-row">
+                  <!-- 目盛りはスライダーの7つの位置に合わせる。mega（LINE の標準）だけ色を付けて「標準」と出す -->
+                  <div class="size-track">
+                    <input id="bubbleSizeRange" class="size-range" type="range" min="0" max="6" step="1" aria-label="カードの大きさ" />
+                    <div class="size-scale" aria-hidden="true">
+                      <span class="size-tick" style="--i: 0"><span>小</span></span>
+                      <span class="size-tick" style="--i: 1"></span>
+                      <span class="size-tick" style="--i: 2"></span>
+                      <span class="size-tick" style="--i: 3"></span>
+                      <span class="size-tick" style="--i: 4"></span>
+                      <span class="size-tick is-standard" style="--i: 5"><span>標準</span></span>
+                      <span class="size-tick" style="--i: 6"><span>大</span></span>
+                    </div>
+                  </div>
+                  <output id="bubbleSizeLabel" class="size-label" for="bubbleSizeRange">mega</output>
+                </div>
+                <p class="ls-hint">迷ったら「標準」（mega）。</p>
+              </div>
+
+              <!-- サブタイトル・詳細の表示はプレビューの ＋／× で切り替える（ここは状態を持つだけ） -->
+              <div class="ls-field" hidden>
+                <span class="ls-label">表示する項目</span>
+                <div class="ls-chips">
+                  <label class="ls-chip"><input id="showDateToggle" type="checkbox" />サブタイトル</label>
+                  <label class="ls-chip"><input id="showDetailToggle" type="checkbox" />詳細</label>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <details id="photoSettings" class="ls-fold">
+            <summary><span class="ls-icon ls-fold-icon" data-icon="image" aria-hidden="true"></span>写真 <span id="photoMeta" class="ls-fold-meta"></span></summary>
+            <div class="ls-fold-body">
+              <div class="ls-actions">
+                <label class="ls-button is-primary photo-pick">
+                  <span class="ls-icon" data-icon="camera" aria-hidden="true"></span>端末から選ぶ
+                  <input id="photoFileInput" type="file" accept="image/*" />
+                </label>
+                <button id="photoClearButton" class="ls-button is-danger" type="button" hidden>写真を外す</button>
+              </div>
+              <p id="photoStatus" class="ls-hint" hidden></p>
+              <p id="photoExpireNote" class="ls-hint" hidden><span class="ls-icon" data-icon="wait" aria-hidden="true"></span>時間がたつと写真が消えることがあります。長く残すなら写真のURLを使ってください。</p>
+              <label class="ls-field">
+                <span class="ls-label">または写真のURL</span>
+                <input id="imageUrlInput" class="ls-input" type="url" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://example.com/photo.jpg" />
+              </label>
+              <p id="imageWarning" class="ls-hint is-error" hidden>写真のURLは https:// から始まる公開URLを入力してください。</p>
+              <div id="photoShapeField" class="ls-field" hidden>
+                <span class="ls-label">写真の形</span>
+                <div class="ls-chips" role="radiogroup" aria-label="写真の形">
+                  <label class="ls-chip"><input type="radio" name="imageShape" value="auto" />元のまま</label>
+                  <label class="ls-chip"><input type="radio" name="imageShape" value="wide" />横長</label>
+                  <label class="ls-chip"><input type="radio" name="imageShape" value="square" />正方形</label>
+                  <label class="ls-chip"><input type="radio" name="imageShape" value="tall" />縦長</label>
+                </div>
+              </div>
+              <div id="photoFitField" class="ls-field" hidden>
+                <span class="ls-label">収め方</span>
+                <div class="ls-chips" role="radiogroup" aria-label="収め方">
+                  <label class="ls-chip"><input type="radio" name="imageFit" value="cover" />切り取って埋める</label>
+                  <label class="ls-chip"><input type="radio" name="imageFit" value="fit" />全体を表示</label>
+                </div>
+              </div>
+              <p id="photoShapeHint" class="ls-hint" hidden></p>
+              <label class="ls-field">
+                <span class="ls-label">写真をタップしたときのリンク（任意）</span>
+                <input id="imageActionUrlInput" class="ls-input" type="url" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://example.com" />
+              </label>
+            </div>
+          </details>
+
+          <details id="linkSettings" class="ls-fold">
+            <summary><span class="ls-icon ls-fold-icon" data-icon="link" aria-hidden="true"></span>リンクボタン <span id="linkMeta" class="ls-fold-meta"></span></summary>
+            <div class="ls-fold-body">
+              <div id="buttonList" class="button-list"></div>
+              <button id="addButtonButton" class="ls-button is-block" type="button">＋ ボタンを追加</button>
+              <p id="buttonWarning" class="ls-hint is-error" hidden>外部から渡されたリンクのため、許可されたサイト以外は送信時にボタンごと外れます。</p>
+              <p class="ls-hint">最大3つ。https / tel: / mailto: / line: が使えます。</p>
+            </div>
+          </details>
+
+          <!-- 上級者向け（設定欄の決まりで、いちばん最後に置く） -->
+          <details class="ls-fold">
+            <summary><span class="ls-icon ls-fold-icon" data-icon="settings" aria-hidden="true"></span>詳しい設定 <span class="ls-fold-meta">JSON</span></summary>
+            <div class="ls-fold-body">
+              <p class="ls-hint">カードの中身（LINE の Flex Message）を JSON でコピーします。開発や、ほかのツールに持ち出すときに使います。</p>
+              <button id="copyJsonButton" class="ls-button" type="button">JSON をコピー</button>
+            </div>
+          </details>
+        </div>
+
+        <div class="card-tools">
+          <button id="resetButton" class="ls-button is-danger" type="button"><span class="ls-icon" data-icon="eraser" aria-hidden="true"></span>入力をぜんぶ消す</button>
+        </div>
+      </div>
+    </main>
+
+    <div class="ls-sendbar">
+      <div class="ls-sendbar-inner">
+        <div id="outsideHelp" hidden></div>
+        <!-- 記録用の文字（?sendText=）：ほかのツール（しょくじなど）から来たとき、カードの後ろに文字を1通足して送る。外すこともできる -->
+        <label id="sendTextRow" class="send-text" hidden>
+          <input id="sendTextToggle" type="checkbox" checked>
+          <span><b>記録用の文字も送る</b><small id="sendTextPreview"></small></span>
+        </label>
+        <p id="status" class="ls-status" aria-live="polite"></p>
+        <button id="shareButton" class="ls-send line is-oqrn" type="button" disabled>カードでおくるん</button>
+      </div>
+    </div>
+
+    <div id="sendWarningModal" class="ls-sheet" hidden>
+      <div class="ls-sheet-card" role="alertdialog" aria-modal="true" aria-labelledby="sendWarningTitle">
+        <p id="sendWarningTitle" class="ls-sheet-title">送る前に確かめてね</p>
+        <p class="ls-hint">送ったあとは直せません。内容を確かめてから送ってください。</p>
+        <label class="ls-chip modal-check"><input id="sendWarningDontShow" type="checkbox" />次から表示しない</label>
+        <div class="ls-sheet-actions">
+          <button id="sendWarningCancel" class="ls-send ls-send-secondary" type="button">やめる</button>
+          <button id="sendWarningConfirm" class="ls-send line is-oqrn" type="button">送る</button>
+        </div>
+      </div>
+    </div>
+    <!-- 電波がなくても開けるように（sw.js） -->
+    <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js").catch(() => {});</script>
+  </body>
+</html>
